@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Limiar Assimilação - Ficha de Personagem</title>
+  <!-- Google Fonts -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="responsive.css">
+</head>
+
+<body>
+
+  <!-- ==========================================
+       1. INITIAL LOGIN SCREEN (Shown on launch)
+       ========================================== -->
+  <section id="login-screen" class="login-screen-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo font-heading">
+          <i class="fa-solid fa-dna"></i>
+          <span>LIMIAR ASSIMILAÇÃO</span>
+        </div>
+        <p id="login-subtitle" class="login-subtitle">Portal de Autenticação - Limiar Assimilação</p>
+      </div>
+
+      <!-- Auth Mode Selector (Entrar / Criar Conta) -->
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active">
+          <i class="fa-solid fa-right-to-bracket"></i> Entrar
+        </button>
+        <button type="button" id="tab-register" class="auth-tab">
+          <i class="fa-solid fa-user-plus"></i> Criar Conta
+        </button>
+      </div>
+
+      <form id="login-form" onsubmit="return false;">
+        <div class="form-group">
+          <label class="form-label" for="login-email-input"><i class="fa-solid fa-envelope"></i> E-mail de
+            Acesso:</label>
+          <input type="email" id="login-email-input" class="form-control" placeholder="seu.email@exemplo.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password-input"><i class="fa-solid fa-lock"></i> Senha:</label>
+          <input type="password" id="login-password-input" class="form-control" placeholder="Sua senha" required>
+        </div>
+
+        <div class="form-group-checkbox">
+          <label class="checkbox-label" for="chk-remember-login">
+            <input type="checkbox" id="chk-remember-login" class="custom-checkbox" checked>
+            <span><i class="fa-solid fa-bookmark" style="color: var(--color-gold);"></i> Salvar último e-mail de
+              acesso</span>
+          </label>
+        </div>
+
+        <div id="login-error-msg" class="login-error-msg" style="display: none;"></div>
+
+        <button type="submit" id="btn-login-submit" class="btn-gold btn-login-main">
+          <i class="fa-solid fa-right-to-bracket"></i> Entrar com E-mail e Senha
+        </button>
+
+        <div class="login-divider">
+          <span>OU</span>
+        </div>
+
+        <button type="button" id="btn-google-login" class="btn-google-login">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"
+            class="google-icon">
+          <span id="google-login-text">Entrar com o Google</span>
+        </button>
+      </form>
+
+      <!-- Database Status Badge -->
+      <div class="login-db-footer">
+        <div id="login-db-status-badge" class="status-badge">
+          <span id="login-db-status-dot" class="status-dot local"></span>
+          <span id="login-db-status-text">Verificando Banco de Dados...</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       2. CHARACTER CREATION SCREEN (Tela de Criação de Personagem)
+       ========================================== -->
+  <section id="character-creation-screen" class="creation-screen-container" style="display: none;">
+    <div class="creation-card">
+      <div class="creation-header">
+        <div class="creation-logo font-heading">
+          <i class="fa-solid fa-dna"></i>
+          <span>CRIAÇÃO DE PERSONAGEM - LIMIAR ASSIMILAÇÃO</span>
+        </div>
+        <p class="creation-subtitle">Crie seu herói ou NPC e defina seus dados no universo de Limiar Assimilação</p>
+      </div>
+
+      <!-- GM NPC Creation Info Notice -->
+      <div id="gm-npc-creation-notice" class="gm-npc-notice" style="display: none;">
+        <i class="fa-solid fa-crown" style="color: var(--color-gold);"></i>
+        <div>
+          <strong>Nota do Mestre (GM):</strong> Este personagem será criado sem login vinculado (NPC / Personagem
+          Independente). Caso queira vinculá-lo posteriormente a um login de jogador, essa alteração poderá ser feita
+          manualmente no banco de dados.
+        </div>
+      </div>
+
+      <form id="creation-form" onsubmit="return false;">
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-name">
+            <i class="fa-solid fa-user"></i> Nome do Personagem: <span style="color: var(--color-accent);">*</span>
+          </label>
+          <input type="text" id="page-new-char-name" class="form-control" placeholder="ex: Kaelen, Lyra, Gabriel"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-ocupacao">
+            <i class="fa-solid fa-briefcase"></i> Ocupação / Classe:
+          </label>
+          <input type="text" id="page-new-char-ocupacao" class="form-control"
+            placeholder="ex: Vigilante das Sombras, Caçador, Erudito">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-evento">
+            <i class="fa-solid fa-scroll"></i> Evento Marcante:
+          </label>
+          <input type="text" id="page-new-char-evento" class="form-control"
+            placeholder="ex: A grande tormenta de cinzas no solstício">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-geracao">
+            <i class="fa-solid fa-shield-halved"></i> Geração:
+          </label>
+          <input type="text" id="page-new-char-geracao" class="form-control"
+            placeholder="ex: Primeira Geração, Nova Era">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-proposito-pessoal">
+            <i class="fa-solid fa-bullseye"></i> Propósitos Pessoais:
+          </label>
+          <input type="text" id="page-new-char-proposito-pessoal" class="form-control"
+            placeholder="ex: Descobrir a origem dos glifos ancestrais">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-proposito-coletivo">
+            <i class="fa-solid fa-users"></i> Propósitos Coletivos:
+          </label>
+          <input type="text" id="page-new-char-proposito-coletivo" class="form-control"
+            placeholder="ex: Proteger o refúgio das facções inimigas">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-banner">
+            <i class="fa-solid fa-image"></i> URL da Imagem de Banner (Opcional):
+          </label>
+          <input type="text" id="page-new-char-banner" class="form-control"
+            placeholder="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="page-new-char-photo">
+            <i class="fa-solid fa-camera"></i> URL da Foto do Personagem (Opcional):
+          </label>
+          <input type="text" id="page-new-char-photo" class="form-control"
+            placeholder="https://exemplo.com/foto-personagem.jpg">
+        </div>
+
+        <div id="creation-error-msg" class="login-error-msg" style="display: none;"></div>
+
+        <button type="submit" id="btn-submit-page-creation" class="btn-gold btn-login-main" style="margin-top: 20px;">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Criar Personagem e Entrar na Ficha
+        </button>
+
+        <button type="button" id="btn-cancel-creation" class="btn-dark btn-login-main"
+          style="margin-top: 10px; display: none;">
+          <i class="fa-solid fa-arrow-left"></i> Voltar para a Ficha
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       3. MAIN APP CONTAINER (Shown when logged in)
+       ========================================== -->
+  <div id="app-screen" class="app-screen-container" style="display: none; width: 100%;">
+
+    <header class="top-navbar">
+      <div class="brand-section">
+        <div class="brand-logo">
+          <i class="fa-solid fa-dna"></i>
+          <span>LIMIAR ASSIMILAÇÃO</span>
+        </div>
+        <div id="mestre-badge-container" style="display: none;">
+          <span class="mestre-badge"><i class="fa-solid fa-crown"></i> Mestre (GM)</span>
+        </div>
+      </div>
+
+      <div class="navbar-actions">
+        <!-- GM Character Selector (Mestre only) -->
+        <div id="gm-selector-container" class="gm-selector-wrapper" style="display: none;">
+          <span class="gm-selector-label"><i class="fa-solid fa-users"></i> Personagem:</span>
+          <select id="character-select" class="character-select-dropdown">
+            <!-- Dynamically populated options -->
+          </select>
+        </div>
+
+        <!-- Master View All Characters Panel Trigger (Mestre only) -->
+        <button id="btn-open-mestre-panel" class="btn-gold" style="display: none;"
+          title="Abrir Visão Geral de Todos os Personagens">
+          <i class="fa-solid fa-crown"></i> Visão Geral Mestre
+        </button>
+
+        <button id="btn-create-character" class="btn-gold" style="display: none;" title="Criar Novo Personagem">
+          <i class="fa-solid fa-user-plus"></i> Novo Personagem
+        </button>
+
+        <!-- Current User Info Badge -->
+        <div id="user-profile-badge" class="user-profile-badge">
+          <i class="fa-solid fa-user-check"></i>
+          <span id="user-display-name">Carregando...</span>
+        </div>
+
+        <!-- Logout Button -->
+        <button id="btn-top-logout" class="btn-dark" title="Sair da Conta">
+          <i class="fa-solid fa-right-from-bracket"></i> Sair
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Character Sheet (Modeled strictly after Page 1 PDF) -->
+    <main class="sheet-container">
+
+      <!-- Top Character Artwork Banner -->
+      <div class="sheet-header-banner">
+        <img id="banner-img" class="banner-img"
+          src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80"
+          alt="Banner do Personagem">
+        <div class="banner-overlay">
+          <div class="banner-controls">
+            <button id="btn-edit-banner" class="btn-banner-edit">
+              <i class="fa-solid fa-image"></i> Alterar Banner
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Character Identity Header Section -->
+      <section class="character-identity-grid">
+        <!-- Left Column: Character Photo + Name -->
+        <div class="character-profile-col">
+          <div id="character-photo-card" class="character-photo-card" title="Clique para alterar a foto do personagem">
+            <img id="character-photo-img" class="character-photo-img" src="" alt="Foto do Personagem" style="display: none;">
+            <div id="character-photo-placeholder" class="character-photo-placeholder">
+              <i class="fa-solid fa-user"></i>
+              <span>Foto do Personagem</span>
+            </div>
+            <button type="button" id="btn-edit-photo" class="btn-photo-edit" title="Alterar Foto do Personagem">
+              <i class="fa-solid fa-camera"></i> Alterar Foto
+            </button>
+          </div>
+
+          <!-- Character Name Display / Edit -->
+          <div class="character-name-box">
+            <div id="display-character-name" class="character-name-display">Ryan</div>
+            <input type="text" id="input-character-name" class="character-name-input" value="Ryan" style="display: none;"
+              placeholder="Nome do Personagem">
+          </div>
+        </div>
+
+        <!-- Identity Fields List (Lines matching PDF) -->
+        <div class="identity-fields-list">
+          <div class="identity-field-row">
+            <span class="field-label">Evento Marcante:</span>
+            <input type="text" id="field-evento-marcante" class="field-input" placeholder="Insira o evento marcante...">
+          </div>
+          <div class="identity-field-row">
+            <span class="field-label">Ocupação:</span>
+            <input type="text" id="field-ocupacao" class="field-input" placeholder="Insira a ocupação...">
+          </div>
+          <div class="identity-field-row">
+            <span class="field-label">Geração:</span>
+            <input type="text" id="field-geracao" class="field-input" placeholder="Insira a geração...">
+          </div>
+          <div class="identity-field-row">
+            <span class="field-label">Propósitos Pessoais:</span>
+            <input type="text" id="field-propositos-pessoais" class="field-input"
+              placeholder="Insira os propósitos pessoais...">
+          </div>
+          <div class="identity-field-row">
+            <span class="field-label">Propósitos Coletivos:</span>
+            <input type="text" id="field-propositos-coletivos" class="field-input"
+              placeholder="Insira os propósitos coletivos...">
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Two-Column Grid -->
+      <div class="sheet-main-grid">
+
+        <!-- LEFT COLUMN: INSTINTOS, CONHECIMENTOS, PRÁTICAS -->
+        <div class="left-column">
+
+          <!-- 1. INSTINTOS (Square icons) -->
+          <section class="section-block">
+            <div class="section-header instintos-header">
+              <span class="section-title"><i class="fa-solid fa-square section-icon"></i> INSTINTOS</span>
+              <span style="font-size: 0.75rem; opacity: 0.8;">⬛ 5 Pontos Máx</span>
+            </div>
+            <div id="grid-instintos" class="attributes-grid">
+              <!-- Dynamically populated instintos attributes -->
+            </div>
+          </section>
+
+          <!-- 2. CONHECIMENTOS (Diamond icons) -->
+          <section class="section-block">
+            <div class="section-header conhecimentos-header">
+              <span class="section-title"><i class="fa-solid fa-diamond section-icon"></i> CONHECIMENTOS</span>
+              <span style="font-size: 0.75rem; opacity: 0.8;">◆ 5 Pontos Máx</span>
+            </div>
+            <div id="grid-conhecimentos" class="attributes-grid">
+              <!-- Dynamically populated conhecimentos -->
+            </div>
+          </section>
+
+          <!-- 3. PRÁTICAS (Diamond icons) -->
+          <section class="section-block">
+            <div class="section-header praticas-header">
+              <span class="section-title"><i class="fa-solid fa-diamond section-icon"></i> PRÁTICAS</span>
+              <span style="font-size: 0.75rem; opacity: 0.8;">◆ 5 Pontos Máx</span>
+            </div>
+            <div id="grid-praticas" class="attributes-grid">
+              <!-- Dynamically populated praticas -->
+            </div>
+          </section>
+
+        </div>
+
+        <!-- RIGHT COLUMN: SAÚDE SYSTEM -->
+        <div class="right-column">
+          <section class="saude-box">
+            <div class="saude-main-header">
+              <div class="saude-title-group">
+                <i class="fa-solid fa-droplet saude-icon-drop"></i>
+                <div>
+                  <h2 class="saude-title-text">SAÚDE</h2>
+                  <div class="saude-formula-subtitle">Fórmula Base: 1 + Potência + Resolução</div>
+                </div>
+              </div>
+              <div id="saude-formula-val" class="saude-formula-val" title="Pontos de Saúde Base">
+                Base: 5
+              </div>
+            </div>
+
+            <!-- 6 Severity Levels Stack -->
+            <div id="saude-levels-stack" class="saude-levels-stack">
+              <!-- Dynamically rendered severity levels -->
+            </div>
+          </section>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM SECTION: DETERMINAÇÃO & ASSIMILAÇÃO TRACK -->
+      <section class="determinacao-section">
+        <div class="det-ass-track-container">
+
+          <!-- Left Badge: Determinação (Azul) -->
+          <div class="circle-badge">
+            <div class="badge-ring determinacao-ring">
+              <span id="val-determinacao">5</span>
+            </div>
+            <span class="badge-label">Determinação</span>
+            <div class="attribute-controls" style="margin-top: 4px;">
+              <button class="btn-mini-step" id="btn-det-minus" title="Diminuir Determinação (-1)">-</button>
+              <button class="btn-mini-step" id="btn-det-plus" title="Aumentar Determinação (+1)">+</button>
+            </div>
+          </div>
+
+          <!-- Middle Track: 10 Hourglass / Bowtie Nodes -->
+          <div id="bowtie-track" class="bowtie-track">
+            <!-- 10 Bowtie Nodes rendered dynamically (Determinação: Azul, Assimilação: Vermelho) -->
+          </div>
+
+          <!-- Right Badge: Assimilação (Vermelho) -->
+          <div class="circle-badge">
+            <div class="badge-ring assimilacao-ring">
+              <span id="val-assimilacao">5</span>
+            </div>
+            <span class="badge-label">Assimilação</span>
+            <div class="attribute-controls" style="margin-top: 4px;">
+              <button class="btn-mini-step" id="btn-ass-minus" title="Diminuir Assimilação (-1)">-</button>
+              <button class="btn-mini-step" id="btn-ass-plus" title="Aumentar Assimilação (+1)">+</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================
+           ACTION BUTTONS BAR (Características, Anotações, Assimilações)
+           ========================================== -->
+      <section class="action-buttons-bar">
+        <button id="btn-open-caracteristicas" class="action-btn action-btn--caracteristicas"
+          title="Ver Características do Personagem">
+          <i class="fa-solid fa-scroll"></i>
+          <span>Características</span>
+        </button>
+        <button id="btn-open-anotacoes" class="action-btn action-btn--anotacoes" title="Anotações do Jogador">
+          <i class="fa-solid fa-pen-nib"></i>
+          <span>Anotações</span>
+        </button>
+        <button id="btn-open-assimilacoes" class="action-btn action-btn--assimilacoes" title="Painel de Assimilação">
+          <i class="fa-solid fa-dna"></i>
+          <span>Assimilações</span>
+          <span id="sheet-pressure-badge" class="action-btn-badge" style="display: none;">0/10 C</span>
+        </button>
+        <button id="btn-open-inventario" class="action-btn action-btn--inventario" title="Mochila / Inventário">
+          <i class="fa-solid fa-backpack"></i>
+          <span>Inventário</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- ==========================================
+         FLOATING DICE ROLLER BALLOON (Balão de Dados)
+         ========================================== -->
+    <div id="dice-balloon-widget" class="dice-balloon-widget">
+      <div id="dice-balloon-popover" class="dice-balloon-popover" role="dialog" aria-modal="false"
+        aria-labelledby="dice-balloon-title" aria-hidden="true">
+        <div class="dice-balloon-header">
+          <div class="dice-balloon-title-wrap">
+            <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
+            <span id="dice-balloon-title">Rolador de Dados</span>
+          </div>
+          <button type="button" id="btn-close-dice-balloon" class="dice-balloon-close"
+            title="Fechar balão de dados" aria-label="Fechar">&times;</button>
+        </div>
+
+        <div class="dice-balloon-body">
+          <!-- Tipo de Dado -->
+          <div class="dice-control-section">
+            <div class="dice-control-label">Tipo de Dado</div>
+            <div id="dice-type-grid" class="dice-type-grid" role="group" aria-label="Selecionar tipo de dado">
+              <button type="button" class="dice-type-btn" data-sides="4">d4</button>
+              <button type="button" class="dice-type-btn" data-sides="6">d6</button>
+              <button type="button" class="dice-type-btn" data-sides="8">d8</button>
+              <button type="button" class="dice-type-btn" data-sides="10">d10</button>
+              <button type="button" class="dice-type-btn active" data-sides="12">d12</button>
+              <button type="button" class="dice-type-btn" data-sides="20">d20</button>
+              <button type="button" class="dice-type-btn" data-sides="100">d100</button>
+              <button type="button" class="dice-type-btn dice-type-btn--custom" data-sides="custom"
+                title="Escolher qualquer número de lados">Outro</button>
+            </div>
+            <div id="dice-custom-sides-row" class="dice-custom-sides-row" style="display: none;">
+              <label for="dice-custom-sides-input">Lados do dado:</label>
+              <div class="dice-custom-input-wrap">
+                <span class="dice-prefix">d</span>
+                <input type="number" id="dice-custom-sides-input" class="dice-num-input" min="2" max="10000" value="30">
+              </div>
+            </div>
+          </div>
+
+          <!-- Quantidade e Modificador -->
+          <div class="dice-qty-mod-row">
+            <div class="dice-control-section">
+              <div class="dice-control-label">Quantidade</div>
+              <div class="dice-stepper">
+                <button type="button" id="btn-dice-qty-minus" class="dice-step-btn" title="Diminuir quantidade">-</button>
+                <input type="number" id="dice-qty-input" class="dice-step-input" min="1" max="100" value="2"
+                  aria-label="Quantidade de dados">
+                <button type="button" id="btn-dice-qty-plus" class="dice-step-btn" title="Aumentar quantidade">+</button>
+              </div>
+            </div>
+
+            <div class="dice-control-section">
+              <div class="dice-control-label">Modificador</div>
+              <div class="dice-stepper">
+                <button type="button" id="btn-dice-mod-minus" class="dice-step-btn" title="Diminuir modificador">-</button>
+                <input type="number" id="dice-mod-input" class="dice-step-input" min="-999" max="999" value="0"
+                  aria-label="Modificador da rolagem">
+                <button type="button" id="btn-dice-mod-plus" class="dice-step-btn" title="Aumentar modificador">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Combinação de múltiplos tipos de dados -->
+          <div id="dice-pool-row" class="dice-pool-row" style="display: none;">
+            <div class="dice-pool-header">
+              <span>Combinação:</span>
+              <button type="button" id="btn-clear-dice-pool" class="dice-link-btn">Limpar</button>
+            </div>
+            <div id="dice-pool-chips" class="dice-pool-chips"></div>
+          </div>
+
+          <!-- Ações -->
+          <div class="dice-actions-row">
+            <button type="button" id="btn-add-dice-pool" class="dice-add-btn"
+              title="Adicionar este grupo de dados para rolar junto com outros tipos">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Combinar
+            </button>
+            <button type="button" id="btn-roll-custom-dice" class="dice-roll-btn">
+              <i class="fa-solid fa-dice" aria-hidden="true"></i>
+              <span id="dice-roll-btn-label">Rolar 2d12</span>
+            </button>
+          </div>
+
+          <!-- Resultado -->
+          <div id="dice-result-box" class="dice-result-box" style="display: none;">
+            <div class="dice-result-top">
+              <div>
+                <div class="dice-result-formula" id="dice-result-formula">2d12</div>
+                <div class="dice-result-sub" id="dice-result-sub">Soma dos dados</div>
+              </div>
+              <div class="dice-result-total" id="dice-result-total">0</div>
+            </div>
+            <div id="dice-result-chips" class="dice-result-chips"></div>
+          </div>
+
+          <!-- Histórico -->
+          <div id="dice-history-section" class="dice-history-section" style="display: none;">
+            <div class="dice-history-header">
+              <span><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Últimas Rolagens</span>
+              <button type="button" id="btn-clear-dice-history" class="dice-link-btn">Limpar</button>
+            </div>
+            <div id="dice-history-list" class="dice-history-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Balão / Botão Flutuante de Dados -->
+      <button type="button" id="btn-toggle-dice-balloon" class="dice-fab-btn"
+        title="Abrir Rolador de Dados" aria-expanded="false" aria-controls="dice-balloon-popover">
+        <span class="dice-fab-icon">
+          <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
+        </span>
+        <span class="dice-fab-label">Dados</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ==========================================
+       3. MODALS
+       ========================================== -->
+
+  <!-- MASTER VIEW ALL CHARACTERS MODAL -->
+  <div id="mestre-panel-modal" class="modal-overlay">
+    <div class="modal-card modal-card-large">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-crown" style="color: var(--color-gold);"></i> Painel do Mestre - Visão Geral de
+          Personagens</span>
+        <button id="btn-close-mestre-panel" class="modal-close-btn">&times;</button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: #b5a38f; margin-bottom: 16px;">
+        Como Mestre do Jogo, você possui acesso irrestrito para visualizar e alternar entre todas as fichas ativas no
+        banco de dados.
+      </p>
+
+      <div id="mestre-panel-grid" class="mestre-cards-grid">
+        <!-- Rendered dynamically with character overview cards -->
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW CHARACTER MODAL -->
+  <div id="create-char-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-user-plus"></i> Criar Seu Personagem</span>
+        <button id="btn-close-create-char" class="modal-close-btn">&times;</button>
+      </div>
+      <p id="create-char-welcome-msg"
+        style="color: #d4af37; font-size: 0.9rem; margin-bottom: 14px; display: none; line-height: 1.4;">
+        ✨ <strong>Bem-vindo ao Limiar Assimilação!</strong> Para começar, crie seu primeiro personagem abaixo:
+      </p>
+      <div class="form-group">
+        <label class="form-label">Nome do Personagem:</label>
+        <input type="text" id="new-char-name-input" class="form-control" placeholder="ex: Kaelen, Lyra, Gabriel">
+      </div>
+      <div class="modal-actions">
+        <button id="btn-submit-create-char" class="btn-gold">Criar Ficha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNER IMAGE EDIT MODAL -->
+  <div id="banner-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-image"></i> Alterar Imagem de Banner</span>
+        <button id="btn-close-banner-modal" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL da Imagem:</label>
+        <input type="text" id="banner-url-input" class="form-control" placeholder="https://exemplo.com/imagem.jpg">
+      </div>
+      <div class="modal-actions">
+        <button id="btn-submit-banner-url" class="btn-gold">Atualizar Banner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARACTER PHOTO EDIT MODAL -->
+  <div id="photo-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-camera"></i> Alterar Foto do Personagem</span>
+        <button id="btn-close-photo-modal" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="photo-modal-preview-wrap">
+        <img id="photo-modal-preview" class="photo-modal-preview" src="" alt="Pré-visualização da foto" style="display: none;">
+        <div id="photo-modal-preview-empty" class="photo-modal-preview-empty">
+          <i class="fa-solid fa-user"></i>
+          <span>Nenhuma foto selecionada</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="photo-url-input">URL da Foto:</label>
+        <input type="text" id="photo-url-input" class="form-control" placeholder="https://exemplo.com/personagem.jpg">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="photo-file-input">Ou enviar arquivo do dispositivo:</label>
+        <input type="file" id="photo-file-input" class="form-control photo-file-input" accept="image/*">
+      </div>
+      <div class="modal-actions" style="justify-content: space-between; gap: 10px;">
+        <button type="button" id="btn-remove-photo" class="btn-danger" style="display: none;">
+          <i class="fa-solid fa-trash-can"></i> Remover Foto
+        </button>
+        <button type="button" id="btn-submit-photo-url" class="btn-gold" style="margin-left: auto;">Atualizar Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: CARACTERÍSTICAS DO PERSONAGEM
+       ========================================== -->
+  <div id="caracteristicas-modal" class="modal-overlay">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-scroll" style="color: var(--color-gold);"></i> Características do Personagem</span>
+        <button id="btn-close-caracteristicas" class="modal-close-btn">&times;</button>
+      </div>
+      <p class="modal-subtitle">Defina os traços únicos que moldam a identidade do seu personagem.</p>
+
+      <div class="caracteristicas-grid">
+        <!-- Virtude -->
+        <div class="caract-field-group">
+          <label class="caract-label"><i class="fa-solid fa-star" style="color:#d4af37;"></i> Virtude Principal</label>
+          <input type="text" id="caract-virtude" class="form-control" placeholder="ex: Coragem, Lealdade, Empatia...">
+        </div>
+        <!-- Vício -->
+        <div class="caract-field-group">
+          <label class="caract-label"><i class="fa-solid fa-skull" style="color:#c82036;"></i> Vício / Fraqueza</label>
+          <input type="text" id="caract-vicio" class="form-control" placeholder="ex: Orgulho, Ira, Covardia...">
+        </div>
+        <!-- Aparência -->
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label"><i class="fa-solid fa-eye" style="color:#16a0be;"></i> Aparência</label>
+          <input type="text" id="caract-aparencia" class="form-control"
+            placeholder="ex: Cabelos negros, cicatriz no rosto, olhos âmbar...">
+        </div>
+        <!-- Personalidade -->
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label"><i class="fa-solid fa-brain" style="color:#9b59b6;"></i> Traços de
+            Personalidade</label>
+          <textarea id="caract-personalidade" class="form-control form-textarea" rows="3"
+            placeholder="ex: É silencioso mas observador. Age antes de pensar quando protege os aliados..."></textarea>
+        </div>
+        <!-- Histórico -->
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label"><i class="fa-solid fa-book-open" style="color:#e67e22;"></i> Histórico /
+            Backstory</label>
+          <textarea id="caract-historico" class="form-control form-textarea" rows="4"
+            placeholder="ex: Criado nas ruínas do antigo refúgio norte, perdeu sua família durante a tormenta..."></textarea>
+        </div>
+        <!-- Ligação -->
+        <div class="caract-field-group">
+          <label class="caract-label"><i class="fa-solid fa-link" style="color:#27ae60;"></i> Ligação / Vínculo</label>
+          <input type="text" id="caract-ligacao" class="form-control"
+            placeholder="ex: Protetor de Lyra, Dívida com o Conselho...">
+        </div>
+        <!-- Segredo -->
+        <div class="caract-field-group">
+          <label class="caract-label"><i class="fa-solid fa-user-secret" style="color:#7f8c8d;"></i> Segredo</label>
+          <input type="text" id="caract-segredo" class="form-control"
+            placeholder="ex: Conhece a localização do Arquivo Perdido...">
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button id="btn-save-caracteristicas" class="btn-gold">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar Características
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: ANOTAÇÕES DO JOGADOR
+       ========================================== -->
+  <div id="anotacoes-modal" class="modal-overlay">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-pen-nib" style="color: var(--color-cyan);"></i> Anotações</span>
+        <button id="btn-close-anotacoes" class="modal-close-btn">&times;</button>
+      </div>
+      <p class="modal-subtitle">Espaço livre para suas notas de sessão, estratégias e lembretes.</p>
+
+      <div class="anotacoes-tabs">
+        <button class="anotacao-tab active" data-tab="sessao">
+          <i class="fa-solid fa-clock-rotate-left"></i> Sessão Atual
+        </button>
+        <button class="anotacao-tab" data-tab="pessoais">
+          <i class="fa-solid fa-user"></i> Pessoais
+        </button>
+        <button class="anotacao-tab" data-tab="missoes">
+          <i class="fa-solid fa-crosshairs"></i> Missões
+        </button>
+      </div>
+
+      <div id="anotacao-panel-sessao" class="anotacao-panel active">
+        <textarea id="anotacao-sessao" class="form-control form-textarea anotacao-textarea" rows="10"
+          placeholder="Escreva aqui os acontecimentos importantes desta sessão...&#10;&#10;NPCs encontrados, decisões tomadas, pistas descobertas..."></textarea>
+      </div>
+      <div id="anotacao-panel-pessoais" class="anotacao-panel" style="display:none;">
+        <textarea id="anotacao-pessoais" class="form-control form-textarea anotacao-textarea" rows="10"
+          placeholder="Notas pessoais, metas do personagem, reflexões..."></textarea>
+      </div>
+      <div id="anotacao-panel-missoes" class="anotacao-panel" style="display:none;">
+        <textarea id="anotacao-missoes" class="form-control form-textarea anotacao-textarea" rows="10"
+          placeholder="Lista de missões ativas, objetivos pendentes, recompensas esperadas..."></textarea>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button id="btn-save-anotacoes" class="btn-gold">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar Anotações
+        </button>
+        <span id="anotacoes-saved-indicator" class="saved-indicator" style="display:none;">
+          <i class="fa-solid fa-check-circle"></i> Salvo!
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: PAINEL DE ASSIMILAÇÕES
+       ========================================== -->
+  <div id="assimilacoes-modal" class="modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="assimilacoes-modal-title">
+    <div class="modal-card modal-card-wide assim-modal-container">
+      <div class="assim-modal-header">
+        <div class="modal-title">
+          <span id="assimilacoes-modal-title"><i class="fa-solid fa-dna assim-title-icon" aria-hidden="true"></i> Painel de
+            Assimilação &amp; Testes</span>
+          <button type="button" id="btn-close-assimilacoes" class="modal-close-btn"
+            aria-label="Fechar painel">&times;</button>
+        </div>
+        <p class="modal-subtitle">Acompanhe o nível de assimilação, role o Teste de Assimilação oficial e gerencie suas
+          mutações.</p>
+      </div>
+
+      <div class="assim-modal-body">
+        <!-- Status Header: Level Ring + Pressure Meter -->
+        <div class="assim-header-grid">
+          <div class="assim-current-level">
+            <div class="assim-level-ring" aria-label="Nível atual de Assimilação">
+              <span id="assim-modal-val">5</span>
+              <small>/10</small>
+            </div>
+            <div class="assim-level-info">
+              <div id="assim-level-label" class="assim-level-label">Nível Médio</div>
+              <div id="assim-level-desc" class="assim-level-desc">O Cabo de Guerra soma sempre 10 níveis.</div>
+            </div>
+          </div>
+
+          <!-- Medidor de Pressão C (Limiar Crítico: 10 C) -->
+          <div class="assim-pressure-box">
+            <div class="pressure-header">
+              <span class="pressure-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Pressão
+                Acumulada (C)</span>
+              <div class="pressure-header-actions">
+                <div class="pressure-step-controls" title="Ajustar pressão acumulada dos testes">
+                  <button type="button" id="btn-pressure-minus" class="btn-mini-step" title="Diminuir pressão acumulada (-1 C)">-</button>
+                  <button type="button" id="btn-pressure-plus" class="btn-mini-step" title="Aumentar pressão acumulada (+1 C)">+</button>
+                  <button type="button" id="btn-pressure-reset" class="btn-pressure-reset" title="Zerar pressão acumulada dos testes">Zerar</button>
+                </div>
+                <span class="pressure-counter" id="pressure-counter-val">0 / 10 C</span>
+              </div>
+            </div>
+            <div class="pressure-track" id="pressure-track-pips" role="meter" aria-valuemin="0" aria-valuemax="10"
+              aria-label="Medidor de pressão acumulada">
+              <!-- 10 pips rendered dynamically -->
+            </div>
+            <div class="pressure-breakdown" id="pressure-breakdown-text">
+              Testes: 0 C · Inoportunas: 0 C
+            </div>
+            <div class="pressure-helper-text">
+              Se atingir <strong>10 C</strong>, o personagem perde permanentemente o controle para a infecção.
+            </div>
+          </div>
+        </div>
+
+        <!-- Alerta de Limiar Crítico -->
+        <div id="assim-critico-alert" class="assim-critico-banner" role="alert" style="display:none;">
+          <i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i>
+          <div>
+            <strong>LIMIAR CRÍTICO ALCANÇADO (10/10 C)!</strong>
+            <span>O personagem sucumbiu definitivamente à infecção biológica e se transformou em um NPC sob controle do
+              Assimilador.</span>
+          </div>
+        </div>
+
+        <!-- ==========================================
+             SEÇÃO: TESTE DE ASSIMILAÇÃO INTERATIVO
+             ========================================== -->
+        <section class="assim-roller-card" aria-labelledby="roller-section-title">
+          <div class="roller-header">
+            <div id="roller-section-title" class="roller-title">
+              <i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Teste de Assimilação Oficial
+            </div>
+            <div class="roller-formula-tag" id="roller-formula-tag">
+              Fórmula: <strong>1 d10 + <span id="roll-assim-dice-count">5</span> d12</strong> (mantém todos)
+            </div>
+          </div>
+          <p class="roller-desc">
+            Executado quando a Determinação recua um nível. Todos os dados rolados são somados: cada
+            <span class="sym-badge sym-a">A</span> permite adquirir cartas <em>Evolutivas (♥)</em>, cada
+            <span class="sym-badge sym-b">B</span> cartas <em>Adaptativas (♦)</em>, e cada
+            <span class="sym-badge sym-c">C</span> puxa <em>Inoportunas (♠)</em> aumentando a Pressão.
+          </p>
+
+          <div class="roller-actions-row">
+            <button type="button" id="btn-roll-assimilacao" class="btn-roll-assim">
+              <i class="fa-solid fa-dice" aria-hidden="true"></i> Rolar Teste de Assimilação
+            </button>
+            <button type="button" id="btn-clareza-anular" class="btn-sm btn-outline-cyan" style="display:none;">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Clareza de Propósito: Anular C deste Teste
+            </button>
+          </div>
+
+          <!-- Painel de Resultados do Teste -->
+          <div id="assim-roll-result-panel" class="assim-roll-result-panel" style="display:none;">
+            <div class="roll-result-summary-title">Resultado do Teste de Assimilação:</div>
+            <div class="roll-totals-grid">
+              <div class="roll-total-card total-card-a">
+                <span class="total-num" id="roll-res-total-a">0</span>
+                <span class="total-label">Sucessos (A)</span>
+                <small>Evolutivas (Copas ♥)</small>
+              </div>
+              <div class="roll-total-card total-card-b">
+                <span class="total-num" id="roll-res-total-b">0</span>
+                <span class="total-label">Adaptações (B)</span>
+                <small>Adaptativas (Ouros ♦)</small>
+              </div>
+              <div class="roll-total-card total-card-c">
+                <span class="total-num" id="roll-res-total-c">0</span>
+                <span class="total-label">Pressões (C)</span>
+                <small>Inoportunas (Espadas ♠)</small>
+              </div>
+            </div>
+
+            <!-- Bandeja visual dos dados -->
+            <div class="roll-dice-tray">
+              <div class="tray-label">Dados Rolados:</div>
+              <div class="dice-chips-container" id="roll-dice-chips-tray">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SEÇÃO: MUTAÇÕES ATIVAS DO PERSONAGEM
+             ========================================== -->
+        <section class="assim-mutacoes-section" aria-labelledby="mutacoes-section-title">
+          <div class="mutacoes-section-header">
+            <h3 id="mutacoes-section-title">
+              <i class="fa-solid fa-dna" aria-hidden="true"></i> Mutações Adquiridas
+              <span class="badge-count" id="active-mutacoes-count">0</span>
+            </h3>
+            <button type="button" id="btn-open-mutacoes-picker" class="btn-sm btn-gold">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Catálogo de Mutações (52 Cartas)
+            </button>
+          </div>
+
+          <div id="lista-mutacoes-ativas" class="lista-mutacoes-grid">
+            <!-- Rendered dynamically -->
+          </div>
+        </section>
+
+        <!-- Player Notes about Assimilation -->
+        <div class="caract-field-group caract-full-width assim-notes-section">
+          <label for="assim-habilidades" class="caract-label"><i class="fa-solid fa-feather assim-title-icon"
+              aria-hidden="true"></i> Manifestações Narrativas &amp; Anotações Livres</label>
+          <textarea id="assim-habilidades" class="form-control form-textarea" rows="3"
+            placeholder="ex: Olhos amarelados com fenda vertical, exoesqueleto quitinoso na nuca, veias pulsantes..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions assim-modal-footer">
+        <button type="button" id="btn-save-assimilacoes" class="btn-gold">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar Alterações
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: CATÁLOGO DE MUTAÇÕES (52 CARTAS)
+       ========================================== -->
+  <div id="mutacoes-picker-modal" class="modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="mutacoes-picker-title">
+    <div class="modal-card modal-card-wide mutacoes-picker-card">
+      <div class="assim-modal-header">
+        <div class="modal-title">
+          <span id="mutacoes-picker-title"><i class="fa-solid fa-book-skull" style="color: #d4af37;"
+              aria-hidden="true"></i> Catálogo Oficial de Mutações</span>
+          <button type="button" id="btn-close-mutacoes-picker" class="modal-close-btn"
+            aria-label="Fechar catálogo">&times;</button>
+        </div>
+        <p class="modal-subtitle">Selecione e adquira mutações biológicas gastando seus símbolos do Teste de Assimilação.
+        </p>
+
+        <!-- Filter Controls Bar -->
+        <div class="mut-filter-bar">
+          <div class="mut-search-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+            <input type="text" id="mut-search-input" class="form-control"
+              placeholder="Buscar por mutação, carta, bioma ou efeito...">
+          </div>
+          <div class="mut-filter-selects">
+            <select id="mut-level-select" class="form-control" aria-label="Filtrar por nível mínimo de Assimilação">
+              <option value="">Qualquer Nível de Assimilação</option>
+              <option value="1">Requer Nível 1+</option>
+              <option value="3">Requer Nível 3+</option>
+              <option value="5">Requer Nível 5+</option>
+              <option value="7">Requer Nível 7+</option>
+              <option value="9">Requer Nível 9+</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="mut-tabs-row" role="tablist" aria-label="Categorias de mutações">
+          <button type="button" class="mut-tab-btn active" data-cat="">Todas as Cartas (52)</button>
+          <button type="button" class="mut-tab-btn" data-cat="Evolutivas">♥ Evolutivas (Copas / F)</button>
+          <button type="button" class="mut-tab-btn" data-cat="Adaptativas">♦ Adaptativas (Ouros / G)</button>
+          <button type="button" class="mut-tab-btn" data-cat="Inoportunas">♠ Inoportunas (Espadas / H)</button>
+          <button type="button" class="mut-tab-btn" data-cat="Singulares">♣ Singulares (Paus / I)</button>
+        </div>
+      </div>
+
+      <!-- Catalog Cards Grid -->
+      <div id="mutacoes-catalog-grid" class="mutacoes-catalog-grid">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: INVENTÁRIO / MOCHILA
+       ========================================== -->
+  <div id="inventario-modal" class="modal-overlay">
+    <div class="modal-card modal-card-wide modal-card-inventory">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-backpack" style="color: var(--color-gold);"></i> Mochila / Inventário</span>
+        <button id="btn-close-inventario" class="modal-close-btn">&times;</button>
+      </div>
+      <div id="inventario-content">
+        <!-- rendered by renderInventarioModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEM PICKER MODAL -->
+  <div id="item-picker-modal" class="modal-overlay">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-title">
+        <span><i class="fa-solid fa-box-open" style="color: var(--color-gold);"></i> Selecionar Item do Catálogo</span>
+        <button id="btn-close-item-picker" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="item-picker-controls">
+        <input type="text" id="item-picker-search" class="form-control"
+          placeholder="Buscar item... (ex: faca, escudo, kit)">
+        <div class="item-picker-filters" id="item-picker-filters">
+          <button class="inv-filter-btn active" data-tipo="">Todos</button>
+          <button class="inv-filter-btn" data-tipo="arma"><i class="fa-solid fa-knife"></i> Armas</button>
+          <button class="inv-filter-btn" data-tipo="protecao"><i class="fa-solid fa-shield-halved"></i>
+            Proteção</button>
+          <button class="inv-filter-btn" data-tipo="medico"><i class="fa-solid fa-kit-medical"></i> Médico</button>
+          <button class="inv-filter-btn" data-tipo="ferramenta"><i class="fa-solid fa-wrench"></i> Ferramentas</button>
+          <button class="inv-filter-btn" data-tipo="sobrevivencia"><i class="fa-solid fa-tent"></i>
+            Sobrevivência</button>
+          <button class="inv-filter-btn" data-tipo="consumivel"><i class="fa-solid fa-bread-slice"></i>
+            Consumíveis</button>
+          <button class="inv-filter-btn" data-tipo="documento"><i class="fa-solid fa-scroll"></i> Documentos</button>
+        </div>
+        <select id="item-picker-local" class="form-control inv-local-select">
+          <option value="corpo">📌 Corpo (acesso imediato)</option>
+          <option value="mochila" selected>🎒 Mochila</option>
+        </select>
+      </div>
+      <div id="item-picker-grid" class="item-picker-grid">
+        <!-- rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript Orchestrator -->
+  <script type="module" src="app.js"></script>
+
+</body>
+
+</html>

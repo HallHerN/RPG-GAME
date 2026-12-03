@@ -1,0 +1,298 @@
+/* responsive.css - comprehensive responsive adjustments for Limiar Assimilação */
+
+/* ------------------------------------------------------------ */
+/* General helpers (apply to all breakpoints) */
+/* ------------------------------------------------------------ */
+
+/* Ensure images never exceed their container */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Prevent horizontal scrolling */
+body {
+  overflow-x: hidden;
+}
+
+/* ------------------------------------------------------------ */
+/* Tablet and smaller (max-width: 768px) */
+/* ------------------------------------------------------------ */
+@media (max-width: 768px) {
+
+  /* Main sheet becomes almost full‑width */
+  .sheet-container {
+    max-width: 96%;
+    margin: 12px auto;
+    padding: 12px;
+  }
+
+  /* Identity grid – stack vertically */
+  .character-identity-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* Main two‑column grid – stack vertically */
+  .sheet-main-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  /* Navbar – vertical layout, centre items */
+  .top-navbar {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+  }
+
+    .top-navbar .brand-section,
+    .top-navbar .navbar-actions {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .navbar-actions {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Reduce button size for tighter space */
+    .btn-gold,
+    .btn-dark,
+    .btn-danger {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+    }
+
+    /* Banner height reduction */
+
+    .sheet-header-banner {
+      height: 120px;
+    }
+
+    /* Attribute grids – two columns instead of three */
+    .attributes-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 10px;
+    }
+
+    /* Section headers – allow wrap for long titles */
+    .section-header {
+      flex-wrap: wrap;
+    }
+
+    /* Reduce font size of identity fields */
+    .character-name-box,
+    .identity-fields-list {
+      font-size: 0.9rem;
+    }
+
+    .character-photo-card {
+      width: 145px;
+      height: 145px;
+    }
+
+    /* Badge rings – a bit smaller */
+    .badge-ring {
+      width: 55px;
+      height: 55px;
+      font-size: 1.2rem;
+    }
+
+    /* Assimilação & Mutações modals (Tablet) */
+    .assim-header-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .mut-filter-bar {
+      grid-template-columns: 1fr;
+    }
+
+    .assim-modal-header {
+      padding: 16px 18px 14px;
+    }
+
+    .assim-modal-body {
+      padding: 16px 18px;
+    }
+
+    .assim-modal-footer {
+      padding: 12px 18px 14px;
+    }
+
+    .mutacoes-catalog-grid {
+      padding: 14px 18px 18px;
+    }
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Mobile (max-width: 480px) */
+  /* ------------------------------------------------------------ */
+  @media (max-width: 480px) {
+
+
+    /* Brand logo – shrink */
+    .brand-logo {
+      font-size: 0.9rem;
+    }
+
+    .brand-logo i {
+      font-size: 1rem;
+    }
+
+    .top-navbar {
+      padding: 8px 12px;
+    }
+
+    /* Character name display/input – smaller */
+    .character-name-display {
+      font-size: 2rem;
+    }
+
+    .character-name-input {
+      font-size: 1.6rem;
+    }
+
+    /* Section titles – compact */
+    .section-title {
+      font-size: 0.9rem;
+    }
+
+
+    /* Attribute name – smaller */
+    .attribute-name {
+      font-size: 0.75rem;
+    }
+
+
+    /* Badge rings – still readable */
+    .badge-ring {
+      width: 48px;
+      height: 48px;
+      font-size: 1.1rem;
+    }
+
+
+    /* Determinação / Assimilação track – vertical stack */
+    .det-ass-track-container {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+
+    .bowtie-track {
+      padding: 0 5px;
+    }
+
+    /* Attributes grid – single column */
+    .attributes-grid {
+      grid-template-columns: 1fr;
+    }
+
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .field-label,
+    .field-input {
+      font-size: 0.8rem;
+    }
+
+    .btn-gold,
+    .btn-dark,
+    .btn-danger {
+      padding: 4px 8px;
+      font-size: 0.68rem;
+    }
+
+    .sheet-container {
+      padding: 8px;
+    }
+
+    .sheet-header-banner {
+      height: 100px;
+    }
+
+    .sheet-main-grid,
+    .character-identity-grid {
+      gap: 16px;
+    }
+
+    .modal-card {
+      width: 95vw;
+      max-width: 95vw;
+    }
+
+    /* Assimilação & Mutações modals (Mobile) */
+    .modal-card.assim-modal-container,
+    .modal-card.mutacoes-picker-card {
+      width: 95vw;
+      max-width: 95vw;
+      max-height: 92vh;
+    }
+
+    .assim-current-level {
+      flex-direction: column;
+      text-align: center;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .pressure-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .pressure-header-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .roll-totals-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .btn-roll-assim,
+    .roller-actions-row .btn-outline-cyan {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .mutacoes-section-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .mutacoes-catalog-grid {
+      grid-template-columns: 1fr;
+      padding: 12px 14px 16px;
+    }
+
+    .app-screen-container {
+      padding-bottom: 72px;
+    }
+
+    .dice-balloon-widget {
+      right: 14px;
+      bottom: 14px;
+    }
+
+    .dice-fab-btn {
+      width: 58px;
+      height: 58px;
+    }
+
+    .dice-balloon-popover {
+      width: calc(100vw - 28px);
+      max-height: calc(100vh - 104px);
+    }
+
+    .dice-balloon-popover::after {
+      right: 20px;
+    }
+  }
