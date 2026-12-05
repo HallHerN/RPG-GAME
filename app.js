@@ -2699,6 +2699,13 @@ function setDiceBalloonOpen(open) {
 function setupDiceBalloonListeners() {
   if (!DOM.diceBalloonWidget || !DOM.btnToggleDiceBalloon) return;
 
+  // Portal the floating widget directly under <body>. This prevents transformed,
+  // filtered or clipped app containers from becoming its fixed-position containing block
+  // and avoids Android Chrome scroll/compositing artifacts.
+  if (DOM.diceBalloonWidget.parentElement !== document.body) {
+    document.body.appendChild(DOM.diceBalloonWidget);
+  }
+
   DOM.btnToggleDiceBalloon.addEventListener("click", (e) => {
     e.stopPropagation();
     const isOpen = DOM.diceBalloonPopover?.classList.contains("open");

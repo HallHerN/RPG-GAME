@@ -752,3 +752,242 @@ body {
     transition: none !important;
   }
 }
+
+
+/* ============================================================
+   MOBILE MODALS + DICE PORTAL — stable controls and scrolling
+   ============================================================ */
+
+/* The dice widget is moved to body by setupDiceBalloonListeners().
+   Keep it independent from transformed app/sheet ancestors. */
+body > .dice-balloon-widget {
+  position: fixed !important;
+  z-index: 950 !important;
+  isolation: isolate;
+  transform: none !important;
+  filter: none !important;
+  contain: none !important;
+  will-change: auto !important;
+  pointer-events: none;
+}
+
+body > .dice-balloon-widget .dice-fab-btn,
+body > .dice-balloon-widget .dice-balloon-popover {
+  pointer-events: auto;
+}
+
+body > .dice-balloon-widget .dice-balloon-popover,
+body > .dice-balloon-widget .dice-balloon-popover.open {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  background: #190811 !important;
+}
+
+/* Keep modal close/save controls reachable while the modal content scrolls. */
+@media (max-width: 768px) {
+  .modal-overlay {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: max(10px, env(safe-area-inset-top))
+             max(8px, env(safe-area-inset-right))
+             max(10px, env(safe-area-inset-bottom))
+             max(8px, env(safe-area-inset-left));
+  }
+
+  .modal-card,
+  .modal-card.modal-card-wide,
+  .modal-card.modal-card-inventory {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 680px;
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+    min-height: 0;
+    margin: auto 0;
+    padding: 14px;
+    overflow: hidden;
+  }
+
+  .modal-title {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: 0 0 auto;
+    gap: 10px;
+    padding: 4px 0 10px;
+    margin: 0 0 10px;
+    background: #210914;
+  }
+
+  .modal-title > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-close-btn {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 4;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.07);
+    font-size: 1.8rem;
+  }
+
+  .modal-subtitle {
+    flex: 0 0 auto;
+    margin: 0 0 12px;
+  }
+
+  .modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    flex: 0 0 auto;
+    margin: 10px -14px -14px;
+    padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(28,8,17,0.96), #16060d 35%);
+    border-top: 1px solid rgba(212,175,55,0.28);
+  }
+
+  .modal-actions button {
+    min-height: 44px;
+  }
+
+  /* Características: form fields scroll, title/X and save stay visible. */
+  #caracteristicas-modal .caracteristicas-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 3px 12px 0;
+  }
+
+  #caracteristicas-modal .modal-actions {
+    justify-content: stretch;
+  }
+
+  #caracteristicas-modal .modal-actions button {
+    width: 100%;
+  }
+
+  /* Notes: tabs stay above the scrollable text area; save stays at the bottom. */
+  #anotacoes-modal .anotacoes-tabs {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 6px;
+  }
+
+  #anotacoes-modal .anotacao-tab {
+    flex: 0 0 auto;
+    min-height: 42px;
+    white-space: nowrap;
+  }
+
+  #anotacoes-modal .anotacao-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #anotacoes-modal .anotacao-textarea {
+    min-height: 180px;
+    max-height: 38dvh;
+    resize: vertical;
+  }
+
+  #anotacoes-modal .modal-actions {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #anotacoes-modal #btn-save-anotacoes {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Inventory: keep close button fixed while the inventory list scrolls. */
+  #inventario-modal #inventario-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #inventario-modal .modal-title {
+    margin-bottom: 8px;
+  }
+
+  #inventario-modal .inv-summary-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Item picker has the same fixed header and independently scrollable catalog. */
+  #item-picker-modal .item-picker-grid,
+  #item-picker-modal .item-picker-controls {
+    min-height: 0;
+    max-width: 100%;
+  }
+
+  #item-picker-modal .item-picker-grid {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 380px) {
+  .modal-card,
+  .modal-card.modal-card-wide,
+  .modal-card.modal-card-inventory {
+    padding: 11px;
+  }
+
+  .modal-title {
+    font-size: 1.05rem;
+  }
+
+  .modal-actions {
+    margin-left: -11px;
+    margin-right: -11px;
+    margin-bottom: -11px;
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  #caracteristicas-modal .caracteristicas-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #anotacoes-modal .anotacao-textarea {
+    max-height: 32dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body > .dice-balloon-widget .dice-balloon-popover {
+    transition: none !important;
+  }
+}
