@@ -4744,9 +4744,12 @@ body[data-period][data-weather][data-ambience-mode="pesadelo"] .sheet-container 
 
 body[data-period][data-weather][data-ambience-mode="pesadelo"] .section-block,
 body[data-period][data-weather][data-ambience-mode="pesadelo"] .saude-box,
-body[data-period][data-weather][data-ambience-mode="pesadelo"] .master-ambience-panel,
-body[data-period][data-weather][data-ambience-mode="pesadelo"] .modal-card {
+body[data-period][data-weather][data-ambience-mode="pesadelo"] .master-ambience-panel {
   background-color: rgba(30, 4, 11, .84);
+}
+
+body[data-period][data-weather][data-ambience-mode="pesadelo"] .modal-card {
+  background: linear-gradient(155deg, rgba(41, 5, 14, .84), rgba(12, 1, 5, .9));
 }
 
 /* Keep the bloody atmosphere separate from rain, snow, fog, or lightning. */
@@ -4808,7 +4811,7 @@ body[data-weather="tempestade"]::after {
 }
 
 body[data-weather="neve"]::before {
-  animation: smooth-snow .8s linear infinite;
+  animation: smooth-snow 12s linear infinite;
 }
 
 @keyframes smooth-rain-far {
@@ -4824,7 +4827,7 @@ body[data-weather="neve"]::before {
 }
 
 @keyframes smooth-snow {
-  to { transform: translate3d(18px, 37px, 0); }
+  to { transform: translate3d(18px, 210px, 0); }
 }
 
 /* Lightning only brightens its own layer; it never filters the page. */
