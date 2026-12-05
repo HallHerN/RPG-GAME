@@ -14,6 +14,16 @@ service cloud.firestore {
         ];
     }
 
+    function expectedRole() {
+      return isMaster() ? "mestre" : "jogador";
+    }
+
+    function expectedPermissions() {
+      return isMaster()
+        ? ["mestre", "admin", "all"]
+        : ["jogador", "edit_character"];
+    }
+
     function ownsCharacter() {
       return signedIn()
         && resource.data.userId == request.auth.uid
@@ -44,7 +54,9 @@ service cloud.firestore {
       let willBeDead = newDeath.get("isDead", false);
       return wasDead
         ? newDeath == oldDeath
-        : (!willBeDead || allHealthTracksFull(request.resource.data));
+        : (willBeDead
+            ? allHealthTracksFull(request.resource.data)
+            : newDeath == oldDeath);
     }
 
     function deathHistoryAllowed() {
@@ -53,23 +65,35 @@ service cloud.firestore {
       let wasDead = resource.data.get("death", {}).get("isDead", false);
       let willBeDead = request.resource.data.get("death", {}).get("isDead", false);
       return (!wasDead && willBeDead)
-        ? (oldHistory.size() < 50
-            ? newHistory.size() == oldHistory.size() + 1
-            : newHistory.size() == 50)
+        ? (newHistory.size() == oldHistory.size() + 1
+            && newHistory.hasAll(oldHistory)
+            && newHistory[newHistory.size() - 1].get("type", "") == "death"
+            && newHistory[newHistory.size() - 1].get("by", "") == request.auth.uid)
         : newHistory == oldHistory;
     }
 
     match /users/{userId} {
-      allow create: if signedIn() && request.auth.uid == userId;
-      allow read, update: if signedIn() && request.auth.uid == userId || isMaster();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.get("role", expectedRole()) == expectedRole()
+        && request.resource.data.get("permissoes", expectedPermissions()) == expectedPermissions();
+      allow read: if (signedIn() && request.auth.uid == userId) || isMaster();
+      allow update: if isMaster()
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "characterId", "name", "role", "permissoes", "email"
+          ])
+          && request.resource.data.get("role", expectedRole()) == expectedRole()
+          && request.resource.data.get("permissoes", expectedPermissions()) == expectedPermissions()
+          && request.resource.data.get("email", request.auth.token.email) == request.auth.token.email);
       allow delete: if isMaster();
     }
 
     match /characters/{characterId} {
       allow read: if isMaster()
         || (signedIn() && resource.data.userId == request.auth.uid);
-      // A player cannot create a character already marked as dead or
-      // seed a fabricated death/revival history.
+      // Players cannot create characters already dead or seed a fabricated history.
       allow create: if isMaster()
         || (signedIn()
           && request.resource.data.userId == request.auth.uid
@@ -81,8 +105,7 @@ service cloud.firestore {
 
     match /campaigns/{campaignId} {
       allow read: if signedIn();
-      allow create, update: if isMaster();
-      allow delete: if isMaster();
+      allow create, update, delete: if isMaster();
     }
   }
 }
