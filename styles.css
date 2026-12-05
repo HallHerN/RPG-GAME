@@ -4541,3 +4541,150 @@ body[data-ambience-effects="off"][data-weather="tempestade"] {
   background: color-mix(in srgb, var(--color-accent) 65%, transparent);
   border-radius: 8px;
 }
+
+
+/* Mobile stability and responsive structure */
+@media (max-width: 768px) {
+  html {
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* Fixed multi-layer backdrops can jump while mobile browser chrome resizes. */
+  body[data-period],
+  body[data-period][data-weather] {
+    background-attachment: scroll, scroll, scroll;
+    background-position: center top, center top, center top;
+  }
+
+  .top-navbar {
+    position: relative;
+    width: 100%;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .navbar-actions,
+  .action-buttons-bar,
+  .master-ambience-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .navbar-actions > *,
+  .action-buttons-bar > *,
+  .master-ambience-controls > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sheet-container {
+    width: calc(100% - 16px);
+    max-width: 100%;
+    margin: 8px auto;
+    padding: 14px;
+  }
+
+  .sheet-main-grid,
+  .character-identity-grid,
+  .caracteristicas-grid,
+  .quick-accounts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-block,
+  .saude-box,
+  .master-ambience-panel,
+  .modal-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .section-block {
+    padding: 14px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+
+  .modal-overlay {
+    min-height: 0;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100svh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Move weather textures as a composited layer instead of repainting each frame. */
+  body[data-weather="chuva"]::before,
+  body[data-weather="tempestade"]::before,
+  body[data-weather="neve"]::before {
+    inset: -140px -32px;
+    will-change: transform;
+  }
+
+  body[data-weather="chuva"]::after,
+  body[data-weather="tempestade"]::after {
+    display: none;
+  }
+
+  body[data-weather="chuva"]::before {
+    animation: mobile-rain-drift .62s linear infinite;
+  }
+
+  body[data-weather="tempestade"]::before {
+    animation: mobile-storm-drift .46s linear infinite, storm-overlay-flash 7s infinite;
+  }
+
+  body[data-weather="tempestade"]::before {
+    filter: none;
+  }
+
+  body[data-weather="neve"]::before {
+    animation: mobile-snow-drift 12s linear infinite;
+  }
+}
+
+/* Never flash/re-filter the entire document; lightning stays in its weather overlay. */
+body[data-weather="tempestade"] {
+  animation: none !important;
+}
+
+@keyframes mobile-rain-drift {
+  to { transform: translate3d(-8px, 132px, 0); }
+}
+
+@keyframes mobile-storm-drift {
+  to { transform: translate3d(-12px, 110px, 0); }
+}
+
+@keyframes mobile-snow-drift {
+  to { transform: translate3d(18px, 210px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-weather="chuva"]::before,
+  body[data-weather="tempestade"]::before,
+  body[data-weather="neve"]::before {
+    animation: none !important;
+    will-change: auto;
+  }
+}
