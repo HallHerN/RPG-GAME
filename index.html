@@ -550,6 +550,10 @@
 
   </div>
 
+  <div id="character-death-overlay" class="character-death-overlay" aria-hidden="true" role="alertdialog" aria-live="assertive">
+    <div class="death-overlay-content"><i class="fa-solid fa-skull-crossbones"></i><h1>VOCÊ ESTÁ MORTO</h1><p>Sua jornada terminou. Aguarde a decisão do Mestre.</p><button type="button" id="btn-death-logout" class="btn-gold">Sair da sessão</button></div>
+  </div>
+
   <!-- ==========================================
        3. MODALS
        ========================================== -->
@@ -568,6 +572,23 @@
         banco de dados.
       </p>
 
+      <section class="master-ambience-panel" aria-label="Eventos do Mundo - Ambientação">
+        <h3><i class="fa-solid fa-cloud-sun-rain"></i> Eventos do Mundo · Ambientação</h3>
+        <div class="master-ambience-controls">
+          <label>Período
+            <select id="ambience-period" class="form-control">
+              <option value="dia">Dia</option><option value="noite">Noite</option><option value="amanhecer">Amanhecer</option><option value="anoitecer">Anoitecer</option>
+            </select>
+          </label>
+          <label>Clima
+            <select id="ambience-weather" class="form-control">
+              <option value="limpo">Céu limpo</option><option value="chuva">Chuva</option><option value="tempestade">Tempestade</option><option value="neve">Neve</option><option value="neblina">Neblina</option>
+            </select>
+          </label>
+          <button type="button" id="ambience-save" class="btn-gold">Aplicar ambientação</button>
+        </div>
+        <p id="ambience-status" class="ambience-status">Padrão da campanha: Dia · Chuva</p>
+      </section>
       <div id="mestre-panel-grid" class="mestre-cards-grid">
         <!-- Rendered dynamically with character overview cards -->
       </div>

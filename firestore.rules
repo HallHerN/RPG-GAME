@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMaster() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          "diegonatan2017@gmail.com",
+          "marco.stelladasilva@gmail.com"
+        ];
+    }
+
+    function expectedRole() {
+      return isMaster() ? "mestre" : "jogador";
+    }
+
+    function expectedPermissions() {
+      return isMaster()
+        ? ["mestre", "admin", "all"]
+        : ["jogador", "edit_character"];
+    }
+
+    function ownsCharacter() {
+      return signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    function allHealthTracksFull(data) {
+      let health = data.get("saude", {});
+      return health.get("saudavel", 0) >= 10
+        && health.get("escoriacao", 0) >= 10
+        && health.get("laceracao", 0) >= 10
+        && health.get("ferimentos", 0) >= 10
+        && health.get("debilitacao", 0) >= 10
+        && health.get("incapacitacao", 0) >= 10;
+    }
+
+    function startsAlive() {
+      let death = request.resource.data.get("death", {});
+      let history = request.resource.data.get("deathHistory", []);
+      return death.get("isDead", false) == false
+        && history.size() == 0
+        && !allHealthTracksFull(request.resource.data);
+    }
+
+    function deathTransitionAllowed() {
+      let oldDeath = resource.data.get("death", {});
+      let newDeath = request.resource.data.get("death", {});
+      let wasDead = oldDeath.get("isDead", false);
+      let willBeDead = newDeath.get("isDead", false);
+      return wasDead
+        ? newDeath == oldDeath
+        : (willBeDead
+            ? allHealthTracksFull(request.resource.data)
+            : newDeath == oldDeath);
+    }
+
+    function deathHistoryAllowed() {
+      let oldHistory = resource.data.get("deathHistory", []);
+      let newHistory = request.resource.data.get("deathHistory", []);
+      let wasDead = resource.data.get("death", {}).get("isDead", false);
+      let willBeDead = request.resource.data.get("death", {}).get("isDead", false);
+      return (!wasDead && willBeDead)
+        ? (newHistory.size() == oldHistory.size() + 1
+            && newHistory.hasAll(oldHistory)
+            && newHistory[newHistory.size() - 1].get("type", "") == "death"
+            && newHistory[newHistory.size() - 1].get("by", "") == request.auth.uid)
+        : newHistory == oldHistory;
+    }
+
+    match /users/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.get("role", expectedRole()) == expectedRole()
+        && request.resource.data.get("permissoes", expectedPermissions()) == expectedPermissions();
+      allow read: if (signedIn() && request.auth.uid == userId) || isMaster();
+      allow update: if isMaster()
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "characterId", "name", "role", "permissoes", "email"
+          ])
+          && request.resource.data.get("role", expectedRole()) == expectedRole()
+          && request.resource.data.get("permissoes", expectedPermissions()) == expectedPermissions()
+          && request.resource.data.get("email", request.auth.token.email) == request.auth.token.email);
+      allow delete: if isMaster();
+    }
+
+    match /characters/{characterId} {
+      allow read: if isMaster()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      // Players cannot create characters already dead or seed a fabricated history.
+      allow create: if isMaster()
+        || (signedIn()
+          && request.resource.data.userId == request.auth.uid
+          && startsAlive());
+      allow update: if isMaster()
+        || (ownsCharacter()
+          && resource.data.get("death", {}).get("isDead", false) == false
+          && deathTransitionAllowed()
+          && deathHistoryAllowed());
+      allow delete: if isMaster();
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isMaster();
+    }
+  }
+}

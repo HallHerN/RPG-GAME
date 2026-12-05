@@ -5,7 +5,8 @@
 
 import {
   initDatabase, onUserChange, subscribeToCharacterList, subscribeToCharacter,
-  updateCharacterData, createNewCharacter, deleteCharacter, loginUser, registerUser, loginWithGoogle, logoutUser, checkUserExistsByEmail
+  updateCharacterData, createNewCharacter, deleteCharacter, loginUser, registerUser, loginWithGoogle, logoutUser, checkUserExistsByEmail,
+  subscribeToCampaign, updateCampaignAmbience, setCharacterDeathState
 } from "./firebase-db.js";
 import { defaultCharacter } from "./data-defaults.js";
 import {
@@ -29,6 +30,7 @@ let selectedDieSides = 12;
 let isCustomDieSides = false;
 let dicePool = [];
 let diceHistory = [];
+let campaignAmbience = { period: "dia", weather: "chuva" };
 
 // DOM Elements
 const DOM = {
@@ -115,6 +117,12 @@ const DOM = {
   mestrePanelModal: document.getElementById("mestre-panel-modal"),
   btnCloseMestrePanel: document.getElementById("btn-close-mestre-panel"),
   mestrePanelGrid: document.getElementById("mestre-panel-grid"),
+  ambiencePeriod: document.getElementById("ambience-period"),
+  ambienceWeather: document.getElementById("ambience-weather"),
+  ambienceSave: document.getElementById("ambience-save"),
+  ambienceStatus: document.getElementById("ambience-status"),
+  deathOverlay: document.getElementById("character-death-overlay"),
+  deathLogout: document.getElementById("btn-death-logout"),
 
   // Create & Banner Modals
   createCharModal: document.getElementById("create-char-modal"),
@@ -369,6 +377,15 @@ window.addEventListener("DOMContentLoaded", async () => {
   onUserChange((user) => {
     currentUser = user;
     handleUserSessionState();
+    if (user) {
+      subscribeToCampaign((data) => {
+        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
+        applyCampaignAmbience();
+      });
+    } else {
+      campaignAmbience = { period: "dia", weather: "chuva" };
+      applyCampaignAmbience();
+    }
   });
 
   subscribeToCharacterList((list) => {
@@ -555,6 +572,7 @@ function renderMestrePanel() {
     const determinacao = typeof char.determinacaoAssimilacao?.determinacao === "number" ? char.determinacaoAssimilacao.determinacao : 5;
     const assimilacao = 10 - determinacao;
     const pressaoStatus = calculateTotalPressao(char);
+    const isDead = char.death?.isDead === true;
 
     card.innerHTML = `
       <div class="mestre-card-thumb">
@@ -563,7 +581,7 @@ function renderMestrePanel() {
         ${isCurrent ? `<span class="mestre-card-badge"><i class="fa-solid fa-eye"></i> Em Exibição</span>` : ""}
       </div>
       <div class="mestre-card-body">
-        <div class="mestre-card-title">${name}</div>
+        <div class="mestre-card-title">${name} ${isDead ? '<span class="death-status-pill">MORTO</span>' : ""}</div>
         <div class="mestre-card-sub"><i class="fa-solid fa-user"></i> ${userLabel} • ${ocupacao}</div>
         
         <div class="mestre-stats-pill-group">
@@ -579,6 +597,7 @@ function renderMestrePanel() {
           <button class="btn-gold btn-mestre-view-char" data-char-id="${char.id}" style="flex: 1;">
             <i class="fa-solid fa-id-card"></i> Visualizar
           </button>
+          ${isDead && isMestre ? `<button class="btn-revive-character" data-char-id="${char.id}" data-char-name="${name}"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
           ${isMestre ? `
           <button class="btn-danger btn-mestre-delete-char" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
             <i class="fa-solid fa-trash-can"></i> Apagar
@@ -591,8 +610,57 @@ function renderMestrePanel() {
   });
 }
 
+function applyCampaignAmbience() {
+  document.body.dataset.period = campaignAmbience.period || "dia";
+  document.body.dataset.weather = campaignAmbience.weather || "chuva";
+  if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
+  if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
+}
+
+function characterIsDead(character = currentCharacter) {
+  return character?.death?.isDead === true;
+}
+
+function updateDeathOverlay() {
+  if (!DOM.deathOverlay) return;
+  const dead = characterIsDead();
+  const isMaster = currentUser?.role === "mestre";
+  const showOverlay = Boolean(dead) && !isMaster;
+  DOM.deathOverlay.classList.toggle("active", showOverlay);
+  DOM.deathOverlay.setAttribute("aria-hidden", showOverlay ? "false" : "true");
+  document.body.classList.toggle("character-is-dead", showOverlay);
+}
+
+function checkAndMarkDeath() {
+  if (!currentCharacter || characterIsDead()) return false;
+  const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+  if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10)) {
+    currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
+    updateDeathOverlay();
+    return true;
+  }
+  return false;
+}
+
+async function saveCampaignAmbience() {
+  if (currentUser?.role !== "mestre") return;
+  try {
+    campaignAmbience = await updateCampaignAmbience({
+      period: DOM.ambiencePeriod.value,
+      weather: DOM.ambienceWeather.value
+    });
+    applyCampaignAmbience();
+    if (DOM.ambienceStatus) DOM.ambienceStatus.textContent = "Ambientação atualizada para todos os jogadores.";
+  } catch (error) {
+    if (DOM.ambienceStatus) DOM.ambienceStatus.textContent = error.message;
+  }
+}
+
 // MAIN RENDER METHOD
 function renderAll() {
+  // Also clear the death screen when the player logs out or has no active
+  // character; otherwise the fixed overlay can remain above the login screen.
+  updateDeathOverlay();
   const isMestre = currentUser && currentUser.role === "mestre";
   if (DOM.btnCreateCharacter) {
     DOM.btnCreateCharacter.style.display = isMestre ? "inline-flex" : "none";
@@ -630,6 +698,7 @@ function renderAll() {
   renderConhecimentos();
   renderPraticas();
   renderSaude();
+  if (checkAndMarkDeath()) saveCharacterChanges();
   renderDeterminacaoAssimilacao();
   renderSheetPressureBadge();
   if (DOM.assimilacoesModal && DOM.assimilacoesModal.classList.contains("active")) {
@@ -1037,6 +1106,8 @@ function setupEventListeners() {
     });
   }
 
+  if (DOM.deathLogout) DOM.deathLogout.addEventListener("click", () => logoutUser());
+
   // Master Panel Modal Listeners
   DOM.btnOpenMestrePanel.addEventListener("click", () => {
     renderMestrePanel();
@@ -1047,7 +1118,25 @@ function setupEventListeners() {
     DOM.mestrePanelModal.classList.remove("active");
   });
 
+  if (DOM.ambienceSave) DOM.ambienceSave.addEventListener("click", saveCampaignAmbience);
+
   DOM.mestrePanelGrid.addEventListener("click", async (e) => {
+    const reviveBtn = e.target.closest(".btn-revive-character");
+    if (reviveBtn) {
+      const charId = reviveBtn.getAttribute("data-char-id");
+      const answer = prompt("Defina a quantidade de marcadores em cada contador após a revivificação (0 a 9):", "0");
+      if (answer === null) return;
+      const restoreLevel = Number(answer);
+      if (!Number.isInteger(restoreLevel) || restoreLevel < 0 || restoreLevel > 9) {
+        alert("Informe um valor inteiro entre 0 e 9.");
+        return;
+      }
+      try {
+        await setCharacterDeathState(charId, false, restoreLevel);
+        renderMestrePanel();
+      } catch (error) { alert(error.message); }
+      return;
+    }
     const viewBtn = e.target.closest(".btn-mestre-view-char");
     if (viewBtn) {
       const charId = viewBtn.getAttribute("data-char-id");
@@ -1123,6 +1212,7 @@ function setupEventListeners() {
       currentCharacter.instintos[key] = currentCharacter.instintos[key] === val ? val - 1 : val;
       renderInstintos();
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
@@ -1219,6 +1309,7 @@ function setupEventListeners() {
       if (!currentCharacter.saude) currentCharacter.saude = {};
       currentCharacter.saude[key] = currentCharacter.saude[key] === val ? val - 1 : val;
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
@@ -1228,6 +1319,7 @@ function setupEventListeners() {
       const key = btnMinus.getAttribute("data-key");
       currentCharacter.saude[key] = Math.max(0, (currentCharacter.saude[key] || 0) - 1);
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
@@ -1237,6 +1329,7 @@ function setupEventListeners() {
       const key = btnPlus.getAttribute("data-key");
       currentCharacter.saude[key] = Math.min(10, (currentCharacter.saude[key] || 0) + 1);
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
