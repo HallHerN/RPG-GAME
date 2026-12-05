@@ -3,8 +3,6 @@
    Inspired by the Assimilação RPG artwork palette (Deep Crimson, Bio-Teal & Void Dark)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700;900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
-
 :root {
   /* Color Palette derived from Limiar Assimilação Artwork */
   --bg-dark-void: #0a0508;
