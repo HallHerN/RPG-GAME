@@ -315,7 +315,7 @@
           </div>
           <section class="character-bio-card" aria-labelledby="character-bio-title">
             <h2 id="character-bio-title" class="character-bio-title">
-              <i class="fa-solid fa-book-open" aria-hidden="true"></i> Biografia breve
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i> Biografia
             </h2>
             <textarea id="character-bio-input" class="form-control form-textarea character-bio-input" rows="7"
               maxlength="600" placeholder="Conte um pouco sobre a história, personalidade ou objetivos do personagem..."></textarea>
@@ -677,6 +677,22 @@
           <span>Nenhuma foto selecionada</span>
         </div>
       </div>
+      <fieldset class="photo-framing-controls">
+        <legend>Enquadramento da foto</legend>
+        <label class="photo-framing-slider-label" for="photo-zoom">
+          <span>Zoom</span><output id="photo-zoom-value" for="photo-zoom">100%</output>
+        </label>
+        <input type="range" id="photo-zoom" min="100" max="240" step="5" value="100">
+        <label class="photo-framing-slider-label" for="photo-position-x">
+          <span>Posição horizontal</span><output id="photo-position-x-value" for="photo-position-x">50%</output>
+        </label>
+        <input type="range" id="photo-position-x" min="0" max="100" step="1" value="50">
+        <label class="photo-framing-slider-label" for="photo-position-y">
+          <span>Posição vertical</span><output id="photo-position-y-value" for="photo-position-y">50%</output>
+        </label>
+        <input type="range" id="photo-position-y" min="0" max="100" step="1" value="50">
+        <button type="button" id="btn-reset-photo-framing" class="btn-dark photo-framing-reset">Restaurar enquadramento</button>
+      </fieldset>
       <div class="form-group">
         <label class="form-label" for="photo-url-input">URL da Foto:</label>
         <input type="text" id="photo-url-input" class="form-control" placeholder="https://exemplo.com/personagem.jpg">

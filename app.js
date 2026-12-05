@@ -144,6 +144,13 @@ const DOM = {
   btnClosePhotoModal: document.getElementById("btn-close-photo-modal"),
   photoModalPreview: document.getElementById("photo-modal-preview"),
   photoModalPreviewEmpty: document.getElementById("photo-modal-preview-empty"),
+  photoZoom: document.getElementById("photo-zoom"),
+  photoZoomValue: document.getElementById("photo-zoom-value"),
+  photoPositionX: document.getElementById("photo-position-x"),
+  photoPositionXValue: document.getElementById("photo-position-x-value"),
+  photoPositionY: document.getElementById("photo-position-y"),
+  photoPositionYValue: document.getElementById("photo-position-y-value"),
+  btnResetPhotoFraming: document.getElementById("btn-reset-photo-framing"),
   photoUrlInput: document.getElementById("photo-url-input"),
   photoFileInput: document.getElementById("photo-file-input"),
   btnRemovePhoto: document.getElementById("btn-remove-photo"),
@@ -755,12 +762,26 @@ function renderAll() {
   }
 }
 
-function renderCharacterPhoto(photoUrl) {
+function applyPhotoFraming(image, framing = {}) {
+  if (!image) return;
+  const numericScale = Number(framing.photoScale);
+  const numericX = Number(framing.photoPositionX);
+  const numericY = Number(framing.photoPositionY);
+  const scale = Number.isFinite(numericScale) ? Math.min(240, Math.max(100, numericScale)) : 100;
+  const x = Number.isFinite(numericX) ? Math.min(100, Math.max(0, numericX)) : 50;
+  const y = Number.isFinite(numericY) ? Math.min(100, Math.max(0, numericY)) : 50;
+  image.style.objectPosition = `${x}% ${y}%`;
+  image.style.transformOrigin = `${x}% ${y}%`;
+  image.style.transform = `scale(${scale / 100})`;
+}
+
+function renderCharacterPhoto(photoUrl, framing = currentCharacter?.header || {}) {
   const cleanUrl = (photoUrl || "").trim();
   if (!DOM.characterPhotoImg || !DOM.characterPhotoPlaceholder) return;
 
   if (cleanUrl) {
     DOM.characterPhotoImg.src = cleanUrl;
+    applyPhotoFraming(DOM.characterPhotoImg, framing);
     DOM.characterPhotoImg.style.display = "block";
     DOM.characterPhotoPlaceholder.style.display = "none";
   } else {
@@ -774,7 +795,7 @@ function renderCharacterPhoto(photoUrl) {
 function renderIdentityHeader() {
   const h = currentCharacter.header || {};
   DOM.bannerImg.src = h.bannerUrl || defaultCharacter.header.bannerUrl;
-  renderCharacterPhoto(h.photoUrl || "");
+  renderCharacterPhoto(h.photoUrl || "", h);
   DOM.displayCharacterName.textContent = h.characterName || "Sem Nome";
   DOM.inputCharacterName.value = h.characterName || "Sem Nome";
   DOM.characterBioInput.value = h.shortBio || "";
@@ -1529,6 +1550,12 @@ function setupEventListeners() {
     });
   }
 
+  const getPhotoFramingFromControls = () => ({
+    photoScale: DOM.photoZoom?.value ?? 100,
+    photoPositionX: DOM.photoPositionX?.value ?? 50,
+    photoPositionY: DOM.photoPositionY?.value ?? 50
+  });
+
   const updatePhotoPreview = (url) => {
     const clean = (url || "").trim();
     if (DOM.photoModalPreview && DOM.photoModalPreviewEmpty) {
@@ -1536,15 +1563,17 @@ function setupEventListeners() {
         DOM.photoModalPreview.src = clean;
         DOM.photoModalPreview.style.display = "block";
         DOM.photoModalPreviewEmpty.style.display = "none";
+        applyPhotoFraming(DOM.photoModalPreview, getPhotoFramingFromControls());
       } else {
         DOM.photoModalPreview.removeAttribute("src");
         DOM.photoModalPreview.style.display = "none";
         DOM.photoModalPreviewEmpty.style.display = "flex";
       }
     }
-    if (DOM.btnRemovePhoto) {
-      DOM.btnRemovePhoto.style.display = clean ? "inline-flex" : "none";
-    }
+    if (DOM.photoZoomValue) DOM.photoZoomValue.value = `${DOM.photoZoom?.value || 100}%`;
+    if (DOM.photoPositionXValue) DOM.photoPositionXValue.value = `${DOM.photoPositionX?.value || 50}%`;
+    if (DOM.photoPositionYValue) DOM.photoPositionYValue.value = `${DOM.photoPositionY?.value || 50}%`;
+    if (DOM.btnRemovePhoto) DOM.btnRemovePhoto.style.display = clean ? "inline-flex" : "none";
   };
 
   if (DOM.photoModalPreview) {
@@ -1556,8 +1585,12 @@ function setupEventListeners() {
 
   const openPhotoModal = () => {
     if (!currentCharacter || !DOM.photoModal) return;
-    const currentUrl = currentCharacter.header?.photoUrl || "";
+    const header = currentCharacter.header || {};
+    const currentUrl = header.photoUrl || "";
     pendingPhotoDataUrl = null;
+    if (DOM.photoZoom) DOM.photoZoom.value = header.photoScale ?? 100;
+    if (DOM.photoPositionX) DOM.photoPositionX.value = header.photoPositionX ?? 50;
+    if (DOM.photoPositionY) DOM.photoPositionY.value = header.photoPositionY ?? 50;
     if (DOM.photoFileInput) DOM.photoFileInput.value = "";
     if (DOM.photoUrlInput) {
       DOM.photoUrlInput.value = currentUrl.startsWith("data:") ? "" : currentUrl;
@@ -1611,21 +1644,43 @@ function setupEventListeners() {
       if (!currentCharacter) return;
       if (!currentCharacter.header) currentCharacter.header = {};
       const inputUrl = DOM.photoUrlInput ? DOM.photoUrlInput.value.trim() : "";
-      const nextUrl = pendingPhotoDataUrl || inputUrl;
-      if (nextUrl) {
-        currentCharacter.header.photoUrl = nextUrl;
-        renderCharacterPhoto(nextUrl);
-        saveCharacterChanges();
-      }
+      const nextUrl = pendingPhotoDataUrl || inputUrl || currentCharacter.header.photoUrl || "";
+      if (nextUrl) currentCharacter.header.photoUrl = nextUrl;
+      Object.assign(currentCharacter.header, getPhotoFramingFromControls());
+      renderCharacterPhoto(nextUrl, currentCharacter.header);
+      saveCharacterChanges();
       pendingPhotoDataUrl = null;
       DOM.photoModal.classList.remove("active");
     });
   }
+  const resetPhotoFramingControls = () => {
+    if (DOM.photoZoom) DOM.photoZoom.value = 100;
+    if (DOM.photoPositionX) DOM.photoPositionX.value = 50;
+    if (DOM.photoPositionY) DOM.photoPositionY.value = 50;
+  };
+  const refreshPhotoPreview = () => {
+    const url = pendingPhotoDataUrl || DOM.photoUrlInput?.value.trim() || currentCharacter?.header?.photoUrl || "";
+    updatePhotoPreview(url);
+  };
+  [DOM.photoZoom, DOM.photoPositionX, DOM.photoPositionY].forEach((control) => {
+    if (control) control.addEventListener("input", refreshPhotoPreview);
+  });
+  if (DOM.btnResetPhotoFraming) {
+    DOM.btnResetPhotoFraming.addEventListener("click", () => {
+      resetPhotoFramingControls();
+      refreshPhotoPreview();
+    });
+  }
+
   if (DOM.btnRemovePhoto) {
     DOM.btnRemovePhoto.addEventListener("click", () => {
       if (!currentCharacter) return;
       if (!currentCharacter.header) currentCharacter.header = {};
       currentCharacter.header.photoUrl = "";
+      currentCharacter.header.photoScale = 100;
+      currentCharacter.header.photoPositionX = 50;
+      currentCharacter.header.photoPositionY = 50;
+      resetPhotoFramingControls();
       pendingPhotoDataUrl = null;
       if (DOM.photoUrlInput) DOM.photoUrlInput.value = "";
       if (DOM.photoFileInput) DOM.photoFileInput.value = "";
