@@ -1299,6 +1299,7 @@ function setupEventListeners() {
       if (!currentCharacter.saude) currentCharacter.saude = {};
       currentCharacter.saude[key] = currentCharacter.saude[key] === val ? val - 1 : val;
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
@@ -1308,6 +1309,7 @@ function setupEventListeners() {
       const key = btnMinus.getAttribute("data-key");
       currentCharacter.saude[key] = Math.max(0, (currentCharacter.saude[key] || 0) - 1);
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
@@ -1317,6 +1319,7 @@ function setupEventListeners() {
       const key = btnPlus.getAttribute("data-key");
       currentCharacter.saude[key] = Math.min(10, (currentCharacter.saude[key] || 0) + 1);
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
