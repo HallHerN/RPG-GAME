@@ -396,9 +396,21 @@ export async function updateCharacterData(characterData) {
   if (useFirebase && db) {
     try {
       const charRef = doc(db, "characters", characterData.id);
-      await setDoc(charRef, characterData, { merge: true });
+      const existingSnap = await getDoc(charRef);
+      const existing = existingSnap.exists() ? existingSnap.data() : {};
+      const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+      const allTracksFull = healthKeys.every(key => Number(characterData.saude?.[key] || 0) >= 10);
+      const wasDead = existing.death?.isDead === true;
+      const nextData = { ...characterData };
+      if (wasDead) nextData.death = existing.death;
+      else if (allTracksFull) {
+        nextData.death = { isDead: true, diedAt: Date.now(), diedBy: auth?.currentUser?.uid || null };
+        nextData.deathHistory = [...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []), { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null }].slice(-50);
+      }
+      await setDoc(charRef, nextData, { merge: true });
     } catch (e) {
       console.error("Firestore update failed:", e);
+      throw e;
     }
   }
 }
