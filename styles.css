@@ -4346,7 +4346,7 @@ body[data-weather="tempestade"]::before {
   background:
     repeating-linear-gradient(105deg, transparent 0 12px, rgba(200, 227, 255, .4) 13px, transparent 14px 29px),
     radial-gradient(ellipse at 50% 0%, rgba(79, 122, 190, .22), transparent 68%);
-  animation: ambience-rain .45s linear infinite, storm-flash 7s infinite;
+  animation: ambience-rain .45s linear infinite, storm-overlay-flash 7s infinite;
 }
 
 body[data-weather="neve"]::before {
@@ -4367,7 +4367,7 @@ body[data-weather="neblina"]::after {
 @keyframes ambience-rain { to { background-position: 0 40px, 0 0; } }
 @keyframes snowfall { to { background-position: 18px 210px, -25px 150px; } }
 @keyframes fog-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
-@keyframes storm-flash {
+@keyframes storm-overlay-flash {
   0%, 89%, 93%, 100% { opacity: .16; filter: brightness(1); }
   90%, 92% { opacity: .36; filter: brightness(1.7); }
 }
@@ -4434,4 +4434,37 @@ body[data-period][data-weather] {
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-weather="neve"]::after { animation: none; }
+}
+
+
+/* Optional character fields now live in the characteristics dialog. */
+.character-identity-grid {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.character-profile-col {
+  width: min(100%, 360px);
+}
+.caract-section-title {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-parchment);
+  color: var(--color-gold);
+  font: 700 .95rem var(--font-subheading);
+}
+
+/* The master can pause weather layers locally without changing the shared ambience. */
+.ambience-effects-toggle {
+  white-space: nowrap;
+}
+body[data-ambience-effects="off"][data-weather="chuva"]::before,
+body[data-ambience-effects="off"][data-weather="tempestade"]::before,
+body[data-ambience-effects="off"][data-weather="neve"]::before,
+body[data-ambience-effects="off"][data-weather="neblina"]::after {
+  display: none !important;
+  animation: none !important;
+}
+body[data-ambience-effects="off"][data-weather="tempestade"] {
+  animation: none !important;
 }
