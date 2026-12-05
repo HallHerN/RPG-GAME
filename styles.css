@@ -1190,8 +1190,10 @@ body {
    INITIAL DEDICATED LOGIN SCREEN STYLES
    ========================================================================== */
 .login-screen-container {
-  width: 100vw;
+  width: 100%;
   min-height: 100vh;
+  min-height: 100svh;
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4685,4 +4687,27 @@ body[data-weather="tempestade"] {
     animation: none !important;
     will-change: auto;
   }
+}
+
+
+/* Login is a neutral, viewport-filling screen; campaign ambience belongs to the game UI. */
+body.login-screen-active {
+  align-items: stretch;
+  padding-bottom: 0;
+  background: #080306;
+  background-image: none;
+  background-attachment: scroll;
+}
+
+body.login-screen-active::before,
+body.login-screen-active::after {
+  content: none !important;
+  display: none !important;
+}
+
+body.login-screen-active .login-screen-container {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex: 1 0 auto;
 }
