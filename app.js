@@ -31,7 +31,7 @@ let selectedDieSides = 12;
 let isCustomDieSides = false;
 let dicePool = [];
 let diceHistory = [];
-let campaignAmbience = { period: "dia", weather: "chuva" };
+let campaignAmbience = { period: "dia", weather: "chuva", mode: "normal" };
 let ambienceEffectsEnabled = true;
 try {
   ambienceEffectsEnabled = localStorage.getItem("ambienceEffectsEnabled") !== "false";
@@ -120,6 +120,7 @@ const DOM = {
   mestrePanelGrid: document.getElementById("mestre-panel-grid"),
   ambiencePeriod: document.getElementById("ambience-period"),
   ambienceWeather: document.getElementById("ambience-weather"),
+  ambienceMode: document.getElementById("ambience-mode"),
   ambienceSave: document.getElementById("ambience-save"),
   ambienceEffectsToggle: document.getElementById("ambience-effects-toggle"),
   ambienceStatus: document.getElementById("ambience-status"),
@@ -384,11 +385,11 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     if (user) {
       subscribeToCampaign((data) => {
-        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
+        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva", mode: data?.mode || "normal" };
         applyCampaignAmbience();
       });
     } else {
-      campaignAmbience = { period: "dia", weather: "chuva" };
+      campaignAmbience = { period: "dia", weather: "chuva", mode: "normal" };
       applyCampaignAmbience();
     }
   });
@@ -636,27 +637,31 @@ function applyCampaignAmbience() {
     delete document.body.dataset.period;
     delete document.body.dataset.weather;
     delete document.body.dataset.ambienceEffects;
+    delete document.body.dataset.ambienceMode;
     return;
   }
 
   document.body.dataset.period = campaignAmbience.period || "dia";
   document.body.dataset.weather = campaignAmbience.weather || "chuva";
   document.body.dataset.ambienceEffects = ambienceEffectsEnabled ? "on" : "off";
+  document.body.dataset.ambienceMode = campaignAmbience.mode || "normal";
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
   if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
+  if (DOM.ambienceMode) DOM.ambienceMode.value = campaignAmbience.mode || "normal";
   if (DOM.ambienceEffectsToggle) {
     DOM.ambienceEffectsToggle.setAttribute("aria-pressed", String(ambienceEffectsEnabled));
     DOM.ambienceEffectsToggle.innerHTML = ambienceEffectsEnabled
-      ? '<i class="fa-solid fa-pause"></i> Pausar efeitos climáticos'
-      : '<i class="fa-solid fa-play"></i> Ativar efeitos climáticos';
+      ? '<i class="fa-solid fa-pause"></i> Pausar efeitos da ambientação'
+      : '<i class="fa-solid fa-play"></i> Ativar efeitos da ambientação';
   }
 }
 
 function previewCampaignAmbience() {
-  if (!DOM.ambiencePeriod || !DOM.ambienceWeather) return;
+  if (!DOM.ambiencePeriod || !DOM.ambienceWeather || !DOM.ambienceMode) return;
   campaignAmbience = {
     period: DOM.ambiencePeriod.value,
-    weather: DOM.ambienceWeather.value
+    weather: DOM.ambienceWeather.value,
+    mode: DOM.ambienceMode.value
   };
   applyCampaignAmbience();
   if (DOM.ambienceStatus) {
@@ -694,7 +699,8 @@ async function saveCampaignAmbience() {
   try {
     campaignAmbience = await updateCampaignAmbience({
       period: DOM.ambiencePeriod.value,
-      weather: DOM.ambienceWeather.value
+      weather: DOM.ambienceWeather.value,
+      mode: DOM.ambienceMode.value
     });
     applyCampaignAmbience();
     if (DOM.ambienceStatus) DOM.ambienceStatus.textContent = "Ambientação atualizada para todos os jogadores.";
@@ -1173,6 +1179,7 @@ function setupEventListeners() {
   }
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.addEventListener("change", previewCampaignAmbience);
   if (DOM.ambienceWeather) DOM.ambienceWeather.addEventListener("change", previewCampaignAmbience);
+  if (DOM.ambienceMode) DOM.ambienceMode.addEventListener("change", previewCampaignAmbience);
 
   DOM.mestrePanelGrid.addEventListener("click", async (e) => {
     const reviveBtn = e.target.closest(".btn-revive-character");
