@@ -378,7 +378,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     handleUserSessionState();
 
     // Keep the launch screen stable until auth and initial character data are ready.
-    if (!user || user.error) revealInitialScreen();
+    if (user?.error) revealInitialScreen();
 
     if (user) {
       subscribeToCampaign((data) => {
