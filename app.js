@@ -2699,11 +2699,17 @@ function setDiceBalloonOpen(open) {
 function setupDiceBalloonListeners() {
   if (!DOM.diceBalloonWidget || !DOM.btnToggleDiceBalloon) return;
 
-  // Portal the floating widget directly under <body>. This prevents transformed,
-  // filtered or clipped app containers from becoming its fixed-position containing block
-  // and avoids Android Chrome scroll/compositing artifacts.
-  if (DOM.diceBalloonWidget.parentElement !== document.body) {
-    document.body.appendChild(DOM.diceBalloonWidget);
+  // Keep floating UI in its own viewport layer instead of making it a flex
+  // child of body or a descendant of the transformed character sheet.
+  let floatingLayer = document.getElementById("floating-ui-root");
+  if (!floatingLayer) {
+    floatingLayer = document.createElement("div");
+    floatingLayer.id = "floating-ui-root";
+    floatingLayer.setAttribute("aria-label", "Controles flutuantes");
+    document.body.appendChild(floatingLayer);
+  }
+  if (DOM.diceBalloonWidget.parentElement !== floatingLayer) {
+    floatingLayer.appendChild(DOM.diceBalloonWidget);
   }
 
   DOM.btnToggleDiceBalloon.addEventListener("click", (e) => {

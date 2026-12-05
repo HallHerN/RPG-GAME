@@ -991,3 +991,168 @@ body > .dice-balloon-widget .dice-balloon-popover.open {
     transition: none !important;
   }
 }
+
+
+/* ============================================================
+   Android viewport layer + fully scrollable character modal
+   ============================================================ */
+
+/* A dedicated fixed layer keeps the dice control out of the body's
+   flex layout and out of every sheet/modal stacking context. */
+#floating-ui-root {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: visible;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+#floating-ui-root > .dice-balloon-widget {
+  position: absolute !important;
+  right: max(12px, env(safe-area-inset-right)) !important;
+  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  z-index: 1 !important;
+  width: auto;
+  pointer-events: none;
+}
+
+#floating-ui-root > .dice-balloon-widget .dice-fab-btn,
+#floating-ui-root > .dice-balloon-widget .dice-balloon-popover {
+  pointer-events: auto;
+}
+
+#floating-ui-root .dice-balloon-popover,
+#floating-ui-root .dice-balloon-popover.open {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: #190811 !important;
+}
+
+/* Mobile modal uses a definite viewport height. The form is the only
+   scrolling region; header, close button and save action remain visible. */
+@media (max-width: 768px) {
+  #caracteristicas-modal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    padding: max(10px, env(safe-area-inset-top))
+             max(8px, env(safe-area-inset-right))
+             max(10px, env(safe-area-inset-bottom))
+             max(8px, env(safe-area-inset-left));
+  }
+
+  #caracteristicas-modal > .modal-card {
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 680px;
+    height: calc(100vh - 20px);
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+    max-height: none !important;
+    min-height: 0;
+    margin: 0;
+    padding: 12px;
+    overflow: hidden !important;
+  }
+
+  #caracteristicas-modal > .modal-card > .modal-title,
+  #caracteristicas-modal > .modal-card > .modal-subtitle,
+  #caracteristicas-modal > .modal-card > .modal-actions {
+    flex: 0 0 auto !important;
+  }
+
+  #caracteristicas-modal > .modal-card > .modal-title {
+    position: relative;
+    top: auto;
+    margin: 0 0 8px;
+    padding: 6px 0 10px;
+    background: #210914;
+  }
+
+  #caracteristicas-modal > .modal-card > .modal-subtitle {
+    margin: 0 0 10px;
+    line-height: 1.4;
+  }
+
+  #caracteristicas-modal .caracteristicas-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    flex: 1 1 0 !important;
+    height: 0;
+    min-height: 0 !important;
+    max-height: none;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    align-content: start;
+    gap: 14px;
+    padding: 4px 4px 18px 0;
+  }
+
+  #caracteristicas-modal .caract-full-width {
+    grid-column: 1 / -1;
+  }
+
+  #caracteristicas-modal .caract-field-group {
+    min-width: 0;
+  }
+
+  #caracteristicas-modal .caract-field-group input,
+  #caracteristicas-modal .caract-field-group textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #caracteristicas-modal > .modal-card > .modal-actions {
+    position: relative !important;
+    inset: auto !important;
+    margin: 8px -12px -12px !important;
+    padding: 12px max(12px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom))
+             max(12px, env(safe-area-inset-left)) !important;
+    background: #16060d;
+    border-top: 1px solid rgba(212,175,55,0.3);
+  }
+
+  #caracteristicas-modal #btn-save-caracteristicas {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Keep the notes modal's editor, rather than the whole page, scrollable. */
+  #anotacoes-modal > .modal-card {
+    height: calc(100dvh - 20px);
+    min-height: 0;
+  }
+
+  #anotacoes-modal .anotacao-panel.active {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 380px) {
+  #caracteristicas-modal .caracteristicas-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #caracteristicas-modal .caract-full-width {
+    grid-column: 1;
+  }
+}
