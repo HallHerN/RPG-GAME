@@ -4848,3 +4848,41 @@ body[data-weather="neve"]::before {
     will-change: auto;
   }
 }
+
+
+/* Snow must animate the pseudo-element that actually paints its flakes. */
+body[data-weather="neve"]::before {
+  content: "";
+  display: block;
+  position: fixed;
+  inset: -140px -32px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .12;
+  background-image: radial-gradient(circle, rgba(255,255,255,.9) 1px, transparent 2px);
+  background-size: 57px 63px;
+  animation: snowfall-far 13s linear infinite;
+  will-change: transform;
+}
+body[data-weather="neve"]::after {
+  content: "";
+  display: block;
+  position: fixed;
+  inset: -140px -32px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .26;
+  background-image:
+    radial-gradient(2px 2px at 18px 24px, rgba(255,255,255,.95) 55%, transparent 70%),
+    radial-gradient(3px 3px at 76px 91px, rgba(255,255,255,.82) 55%, transparent 70%),
+    radial-gradient(2px 2px at 128px 43px, rgba(255,255,255,.92) 55%, transparent 70%);
+  background-size: 160px 180px;
+  animation: snowfall-near 7s linear infinite;
+  will-change: transform;
+}
+@keyframes snowfall-far {
+  to { transform: translate3d(-15px, 118px, 0); }
+}
+@keyframes snowfall-near {
+  to { transform: translate3d(24px, 180px, 0); }
+}
