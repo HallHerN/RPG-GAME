@@ -411,7 +411,7 @@ export async function updateCharacterData(characterData) {
         if (Array.isArray(existing.deathHistory)) nextData.deathHistory = existing.deathHistory;
       } else if (allTracksFull) {
         nextData.death = { isDead: true, diedAt: Date.now(), diedBy: auth?.currentUser?.uid || null };
-        nextData.deathHistory = [...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []), { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null }].slice(-50);
+        nextData.deathHistory = [...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []), { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null }];
       } else {
         if (Object.prototype.hasOwnProperty.call(existing, "death")) nextData.death = existing.death;
         else delete nextData.death;
