@@ -368,6 +368,7 @@ export async function updateCampaignAmbience(ambience) {
   const safe = {
     period: ["dia", "noite", "amanhecer", "anoitecer"].includes(ambience?.period) ? ambience.period : "dia",
     weather: ["limpo", "chuva", "tempestade", "neve", "neblina"].includes(ambience?.weather) ? ambience.weather : "chuva",
+    mode: ["normal", "pesadelo"].includes(ambience?.mode) ? ambience.mode : "normal",
     updatedAt: Date.now(), updatedBy: refreshedUser.uid
   };
   if (!useFirebase || !db) throw new Error("A ambientação compartilhada exige conexão com o Firebase.");
