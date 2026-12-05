@@ -97,6 +97,7 @@ const DOM = {
   btnEditPhoto: document.getElementById("btn-edit-photo"),
   displayCharacterName: document.getElementById("display-character-name"),
   inputCharacterName: document.getElementById("input-character-name"),
+  characterBioInput: document.getElementById("character-bio-input"),
 
   // Grid Containers
   gridInstintos: document.getElementById("grid-instintos"),
@@ -776,6 +777,7 @@ function renderIdentityHeader() {
   renderCharacterPhoto(h.photoUrl || "");
   DOM.displayCharacterName.textContent = h.characterName || "Sem Nome";
   DOM.inputCharacterName.value = h.characterName || "Sem Nome";
+  DOM.characterBioInput.value = h.shortBio || "";
 
 }
 
@@ -1242,6 +1244,15 @@ function setupEventListeners() {
     DOM.displayCharacterName.textContent = newName;
     DOM.inputCharacterName.style.display = "none";
     DOM.displayCharacterName.style.display = "block";
+    saveCharacterChanges();
+  });
+
+  DOM.characterBioInput.addEventListener("blur", () => {
+    if (!currentCharacter) return;
+    const shortBio = DOM.characterBioInput.value.trim().slice(0, 600);
+    if (!currentCharacter.header) currentCharacter.header = {};
+    if ((currentCharacter.header.shortBio || "") === shortBio) return;
+    currentCharacter.header.shortBio = shortBio;
     saveCharacterChanges();
   });
 
