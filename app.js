@@ -657,6 +657,9 @@ async function saveCampaignAmbience() {
 
 // MAIN RENDER METHOD
 function renderAll() {
+  // Also clear the death screen when the player logs out or has no active
+  // character; otherwise the fixed overlay can remain above the login screen.
+  updateDeathOverlay();
   const isMestre = currentUser && currentUser.role === "mestre";
   if (DOM.btnCreateCharacter) {
     DOM.btnCreateCharacter.style.display = isMestre ? "inline-flex" : "none";
@@ -690,7 +693,6 @@ function renderAll() {
   }
 
   renderIdentityHeader();
-  updateDeathOverlay();
   renderInstintos();
   renderConhecimentos();
   renderPraticas();
