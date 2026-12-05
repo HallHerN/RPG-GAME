@@ -1,9 +1,39 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="auth-pending">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080306">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <style>
+    html.auth-pending, html.auth-pending body { min-height: 100%; background: #080306; }
+    html.auth-pending body > :not(#startup-screen) { visibility: hidden !important; }
+    #startup-screen { display: none !important; }
+    html.auth-pending #startup-screen {
+      position: fixed; inset: 0; z-index: 2147483647;
+      display: flex !important; align-items: center; justify-content: center;
+      padding: 24px; background: #080306; color: #f0c26d;
+      font: 600 1rem system-ui, sans-serif; text-align: center;
+    }
+    .startup-screen-card {
+      width: min(100%, 340px); padding: 28px 24px;
+      border: 1px solid #75502a; border-radius: 14px;
+      background: #160f0c; box-shadow: 0 16px 48px rgba(0,0,0,.55);
+    }
+    .startup-screen-mark {
+      width: 28px; height: 28px; margin: 0 auto 16px;
+      border: 3px solid rgba(240,194,109,.25);
+      border-top-color: #f0c26d; border-radius: 50%;
+      animation: startup-spin .9s linear infinite;
+    }
+    @keyframes startup-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .startup-screen-mark { animation: none; }
+    }
+  </style>
   <title>Limiar Assimilação - Ficha de Personagem</title>
   <!-- Google Fonts -->
   <link rel="stylesheet"
@@ -16,6 +46,13 @@
 </head>
 
 <body>
+  <div id="startup-screen" role="status" aria-live="polite" aria-label="Carregando sua ficha">
+    <div class="startup-screen-card">
+      <div class="startup-screen-mark" aria-hidden="true"></div>
+      <p>Sincronizando sua ficha...</p>
+      <p style="margin-top:8px;color:#bba98c;font-size:.86rem;font-weight:400">Conectando à campanha e carregando seus dados.</p>
+    </div>
+  </div>
 
   <!-- ==========================================
        1. INITIAL LOGIN SCREEN (Shown on launch)
