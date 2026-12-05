@@ -19,6 +19,7 @@ let currentUser = null; // { id, email, name, role: 'mestre'|'editor'|'jogador',
 let allCharacters = [];
 let activeCharacterId = defaultCharacter.id;
 let activeCharacterSubscriptionId = null;
+let lastRenderedCharacterSignature = null;
 let isSaving = false;
 let currentAuthMode = "login"; // "login" | "register"
 let justRegistered = false;
@@ -436,6 +437,7 @@ function loadActiveCharacter(charId) {
 
   activeCharacterId = nextCharacterId;
   activeCharacterSubscriptionId = nextCharacterId;
+  lastRenderedCharacterSignature = null;
 
   if (!nextCharacterId) {
     currentCharacter = null;
@@ -446,6 +448,18 @@ function loadActiveCharacter(charId) {
 
   subscribeToCharacter(nextCharacterId, (data) => {
     if (activeCharacterId !== nextCharacterId) return;
+
+    // Firestore can emit an initial cached snapshot followed by an identical
+    // server snapshot. Avoid rebuilding the whole sheet when nothing changed.
+    let nextSignature;
+    try {
+      nextSignature = JSON.stringify(data || null);
+    } catch (error) {
+      nextSignature = null;
+    }
+    if (nextSignature !== null && nextSignature === lastRenderedCharacterSignature) return;
+
+    lastRenderedCharacterSignature = nextSignature;
     currentCharacter = data || null;
     renderAll();
   });
