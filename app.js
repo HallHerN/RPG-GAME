@@ -708,7 +708,7 @@ function updateDeathOverlay() {
 function checkAndMarkDeath() {
   if (!currentCharacter || characterIsDead()) return false;
   const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-  if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10)) {
+  if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) <= 0)) {
     currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
     updateDeathOverlay();
     return true;
@@ -907,7 +907,24 @@ function renderPraticas() {
 }
 
 // 5. RENDER SAÚDE SYSTEM (Drop icons & severity levels)
+function ensureRemainingHealthModel() {
+  if (!currentCharacter || currentCharacter.saudeModelo === 2) return false;
+  const inst = currentCharacter.instintos || {};
+  const maxDrops = Math.max(1, 1 + (Number(inst.potencia) || 0) + (Number(inst.resolucao) || 0));
+  const keys = SAUDE_LEVELS_CONFIG.map(level => level.key);
+  const oldHealth = currentCharacter.saude || {};
+  const remainingHealth = {};
+  keys.forEach(key => {
+    const previousDamage = Math.max(0, Number(oldHealth[key]) || 0);
+    remainingHealth[key] = Math.max(0, maxDrops - Math.min(maxDrops, previousDamage));
+  });
+  currentCharacter.saude = remainingHealth;
+  currentCharacter.saudeModelo = 2;
+  return true;
+}
+
 function renderSaude() {
+  const migratedHealth = ensureRemainingHealthModel();
   const inst = currentCharacter.instintos || {};
   const potencia = inst.potencia || 0;
   const resolucao = inst.resolucao || 0;
@@ -925,7 +942,7 @@ function renderSaude() {
     item.className = `saude-level-item level-${level}`;
 
     let dropsHtml = "";
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= baseHealth; i++) {
       const activeClass = i <= activeDrops ? "active" : "";
       dropsHtml += `<i class="fa-solid fa-droplet health-drop ${activeClass}" data-key="${key}" data-val="${i}"></i>`;
     }
@@ -949,6 +966,7 @@ function renderSaude() {
 
     DOM.saudeLevelsStack.appendChild(item);
   });
+  if (migratedHealth) saveCharacterChanges();
 }
 
 // 6. RENDER DETERMINAÇÃO & ASSIMILAÇÃO TRACK
@@ -1420,7 +1438,8 @@ function setupEventListeners() {
     const btnPlus = e.target.closest(".btn-saude-plus");
     if (btnPlus) {
       const key = btnPlus.getAttribute("data-key");
-      currentCharacter.saude[key] = Math.min(10, (currentCharacter.saude[key] || 0) + 1);
+      const maxDrops = 1 + (Number(currentCharacter.instintos?.potencia) || 0) + (Number(currentCharacter.instintos?.resolucao) || 0);
+      currentCharacter.saude[key] = Math.min(maxDrops, (currentCharacter.saude[key] || 0) + 1);
       renderSaude();
       checkAndMarkDeath();
       saveCharacterChanges();
@@ -2890,14 +2909,15 @@ function renderDiceHistory() {
 
 function getActionHealthRule() {
   const health = currentCharacter?.saude || {};
-  if (Number(health.incapacitacao) > 0) {
+  const currentLevel = SAUDE_LEVELS_CONFIG.find(({ key }) => Number(health[key]) > 0)?.key;
+  if (currentLevel === "incapacitacao") {
     return { successPenalty: 0, requiredB: 2, label: "Incapacitação: é preciso investir 2 Adaptações para agir." };
   }
-  if (Number(health.debilitacao) > 0) {
-    return { successPenalty: -2, requiredB: 0, label: "Debilitação: −2 Sucessos." };
+  if (currentLevel === "debilitacao") {
+    return { successPenalty: -2, requiredB: 0, label: "Debilitado: −2 Sucessos." };
   }
-  if (Number(health.ferimentos) > 0 || Number(health.laceracao) > 0) {
-    const level = Number(health.ferimentos) > 0 ? "Ferimentos" : "Laceração";
+  if (currentLevel === "ferimentos" || currentLevel === "laceracao") {
+    const level = currentLevel === "ferimentos" ? "Ferimentos" : "Laceração";
     return { successPenalty: -1, requiredB: 0, label: `${level}: −1 Sucesso.` };
   }
   return { successPenalty: 0, requiredB: 0, label: "Sem penalidade de Saúde." };
