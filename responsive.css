@@ -296,3 +296,237 @@ body {
       right: 20px;
     }
   }
+
+/* ============================================================
+   Mobile layout hardening — prevent content escaping its cards
+   ============================================================ */
+html {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+body,
+#app-screen,
+.app-screen-container,
+.sheet-container,
+.sheet-main-grid,
+.character-identity-grid,
+.left-column,
+.right-column,
+.section-block,
+.saude-box {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheet-container {
+  width: min(100% - 24px, 1020px);
+}
+
+.sheet-main-grid > *,
+.character-identity-grid > *,
+.attributes-grid > * {
+  min-width: 0;
+}
+
+.identity-fields-list {
+  width: 100%;
+  min-width: 0;
+}
+
+.identity-field-row {
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  row-gap: 5px;
+  padding: 8px 2px;
+}
+
+.identity-field-row .field-label {
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.identity-field-row .field-input {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.attribute-card,
+.attribute-name,
+.section-title,
+.section-header,
+.level-banner,
+.level-banner > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .sheet-container {
+    width: calc(100% - 20px);
+    max-width: none;
+    margin: 10px auto;
+    padding: 14px;
+  }
+
+  .character-identity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .identity-fields-list {
+    padding: 0 2px;
+  }
+
+  .attributes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-block,
+  .saude-box {
+    padding: 12px;
+  }
+
+  .top-navbar,
+  .top-navbar .brand-section,
+  .top-navbar .navbar-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .top-navbar .navbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .top-navbar button,
+  .gm-selector-wrapper {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding-bottom: 20px;
+  }
+
+  .sheet-container {
+    width: calc(100% - 12px);
+    padding: 10px;
+    border-width: 2px;
+    border-radius: 9px;
+  }
+
+  .sheet-header-banner {
+    height: 108px;
+    margin-bottom: 16px;
+  }
+
+  .character-identity-grid {
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .character-name-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .character-name-display {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.7rem, 8vw, 2.3rem);
+  }
+
+  .identity-field-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .identity-field-row .field-label {
+    font-size: 0.78rem;
+  }
+
+  .identity-field-row .field-input {
+    box-sizing: border-box;
+    padding: 5px 4px;
+    font-size: 0.88rem;
+  }
+
+  .attributes-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .section-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .section-title {
+    font-size: 0.88rem;
+  }
+
+  .det-ass-track-container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .bowtie-track {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .action-buttons-bar {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .action-btn {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .top-navbar .brand-logo {
+    max-width: 100%;
+    font-size: clamp(0.75rem, 4vw, 0.9rem);
+    letter-spacing: 0.5px;
+  }
+
+  .top-navbar .navbar-actions > * {
+    min-width: 0;
+  }
+
+  .gm-selector-wrapper {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
