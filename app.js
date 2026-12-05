@@ -708,7 +708,9 @@ function updateDeathOverlay() {
 function checkAndMarkDeath() {
   if (!currentCharacter || characterIsDead()) return false;
   const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-  if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) <= 0)) {
+  const noHealthRemaining = keys.every(key => Number(currentCharacter.saude?.[key] || 0) <= 0);
+  const assimilationComplete = Number(currentCharacter.determinacaoAssimilacao?.assimilacao || 0) >= 10;
+  if (noHealthRemaining || assimilationComplete) {
     currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
     updateDeathOverlay();
     return true;
@@ -1007,6 +1009,7 @@ function renderDeterminacaoAssimilacao() {
     node.innerHTML = "⧖";
     DOM.bowtieTrack.appendChild(node);
   }
+  if (checkAndMarkDeath()) saveCharacterChanges();
 }
 
 // SAVE & MUTATION HELPERS
