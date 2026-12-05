@@ -376,11 +376,15 @@ window.addEventListener("DOMContentLoaded", async () => {
   onUserChange((user) => {
     currentUser = user;
     handleUserSessionState();
-  });
-
-  subscribeToCampaign((data) => {
-    campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
-    applyCampaignAmbience();
+    if (user) {
+      subscribeToCampaign((data) => {
+        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
+        applyCampaignAmbience();
+      });
+    } else {
+      campaignAmbience = { period: "dia", weather: "chuva" };
+      applyCampaignAmbience();
+    }
   });
 
   subscribeToCharacterList((list) => {
