@@ -17,6 +17,7 @@ import {
 // Global Application State
 let currentCharacter = { ...defaultCharacter };
 let currentUser = null; // { id, email, name, role: 'mestre'|'editor'|'jogador', characterId: string }
+let initialScreenReady = false;
 let allCharacters = [];
 let activeCharacterId = defaultCharacter.id;
 let activeCharacterSubscriptionId = null;
@@ -372,17 +373,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   } catch (e) { }
 
-  await initDatabase((type, statusMessage) => {
-    const statusClass = type === "firebase" ? "" : "local";
-    if (DOM.dbStatusDot) DOM.dbStatusDot.className = `status-dot ${statusClass}`;
-    if (DOM.dbStatusText) DOM.dbStatusText.textContent = statusMessage;
-    if (DOM.loginDbStatusDot) DOM.loginDbStatusDot.className = `status-dot ${statusClass}`;
-    if (DOM.loginDbStatusText) DOM.loginDbStatusText.textContent = statusMessage;
-  });
-
   onUserChange((user) => {
     currentUser = user;
     handleUserSessionState();
+
+    // Keep the launch screen stable until auth and initial character data are ready.
+    if (user?.error) revealInitialScreen();
+
     if (user) {
       subscribeToCampaign((data) => {
         campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
@@ -394,16 +391,31 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  await initDatabase((type, statusMessage) => {
+    const statusClass = type === "firebase" ? "" : "local";
+    if (DOM.dbStatusDot) DOM.dbStatusDot.className = `status-dot ${statusClass}`;
+    if (DOM.dbStatusText) DOM.dbStatusText.textContent = statusMessage;
+    if (DOM.loginDbStatusDot) DOM.loginDbStatusDot.className = `status-dot ${statusClass}`;
+    if (DOM.loginDbStatusText) DOM.loginDbStatusText.textContent = statusMessage;
+  });
+
   subscribeToCharacterList((list) => {
     allCharacters = list;
     if (currentUser) {
       handleUserSessionState();
     }
+    if (!currentUser || currentUser.error || !activeCharacterId) revealInitialScreen();
     if (DOM.mestrePanelModal.classList.contains("active")) {
       renderMestrePanel();
     }
   });
 });
+
+function revealInitialScreen() {
+  if (initialScreenReady) return;
+  initialScreenReady = true;
+  document.documentElement.classList.remove("auth-pending");
+}
 
 // UI & AUTHENTICATION SESSION STATE MANAGEMENT
 function handleUserSessionState() {
@@ -516,6 +528,7 @@ function loadActiveCharacter(charId) {
     lastRenderedCharacterSignature = nextSignature;
     currentCharacter = data || null;
     renderAll();
+    revealInitialScreen();
   });
 }
 
