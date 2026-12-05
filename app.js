@@ -18,6 +18,7 @@ let currentCharacter = { ...defaultCharacter };
 let currentUser = null; // { id, email, name, role: 'mestre'|'editor'|'jogador', characterId: string }
 let allCharacters = [];
 let activeCharacterId = defaultCharacter.id;
+let activeCharacterSubscriptionId = null;
 let isSaving = false;
 let currentAuthMode = "login"; // "login" | "register"
 let justRegistered = false;
@@ -352,6 +353,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 // UI & AUTHENTICATION SESSION STATE MANAGEMENT
 function handleUserSessionState() {
   if (currentUser && currentUser.error) {
+    loadActiveCharacter(null);
     showScreen("login");
     if (DOM.loginErrorMsg) {
       DOM.loginErrorMsg.textContent = currentUser.error;
@@ -361,6 +363,7 @@ function handleUserSessionState() {
   }
 
   if (!currentUser) {
+    loadActiveCharacter(null);
     showScreen("login");
     if (DOM.loginErrorMsg) DOM.loginErrorMsg.style.display = "none";
     return;
@@ -421,22 +424,28 @@ function handleUserSessionState() {
       loadActiveCharacter(activeCharacterId);
     } else {
       // User has NO character yet -> Direct to Character Creation screen!
-      activeCharacterId = null;
-      currentCharacter = null;
+      loadActiveCharacter(null);
       showScreen("create-char");
     }
   }
 }
 
 function loadActiveCharacter(charId) {
-  if (!charId) {
-    activeCharacterId = null;
+  const nextCharacterId = charId || null;
+  if (activeCharacterSubscriptionId === nextCharacterId && (nextCharacterId || currentCharacter === null)) return;
+
+  activeCharacterId = nextCharacterId;
+  activeCharacterSubscriptionId = nextCharacterId;
+
+  if (!nextCharacterId) {
     currentCharacter = null;
+    subscribeToCharacter(null, () => {});
     renderAll();
     return;
   }
-  activeCharacterId = charId;
-  subscribeToCharacter(activeCharacterId, (data) => {
+
+  subscribeToCharacter(nextCharacterId, (data) => {
+    if (activeCharacterId !== nextCharacterId) return;
     currentCharacter = data || null;
     renderAll();
   });
