@@ -5,7 +5,8 @@
 
 import {
   initDatabase, onUserChange, subscribeToCharacterList, subscribeToCharacter,
-  updateCharacterData, createNewCharacter, deleteCharacter, loginUser, registerUser, loginWithGoogle, logoutUser, checkUserExistsByEmail
+  updateCharacterData, createNewCharacter, deleteCharacter, loginUser, registerUser, loginWithGoogle, logoutUser, checkUserExistsByEmail,
+  subscribeToCampaign, updateCampaignAmbience, setCharacterDeathState
 } from "./firebase-db.js";
 import { defaultCharacter } from "./data-defaults.js";
 import {
@@ -29,6 +30,7 @@ let selectedDieSides = 12;
 let isCustomDieSides = false;
 let dicePool = [];
 let diceHistory = [];
+let campaignAmbience = { period: "dia", weather: "chuva" };
 
 // DOM Elements
 const DOM = {
@@ -115,6 +117,11 @@ const DOM = {
   mestrePanelModal: document.getElementById("mestre-panel-modal"),
   btnCloseMestrePanel: document.getElementById("btn-close-mestre-panel"),
   mestrePanelGrid: document.getElementById("mestre-panel-grid"),
+  ambiencePeriod: document.getElementById("ambience-period"),
+  ambienceWeather: document.getElementById("ambience-weather"),
+  ambienceSave: document.getElementById("ambience-save"),
+  ambienceStatus: document.getElementById("ambience-status"),
+  deathOverlay: document.getElementById("character-death-overlay"),
 
   // Create & Banner Modals
   createCharModal: document.getElementById("create-char-modal"),
@@ -371,7 +378,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     handleUserSessionState();
   });
 
-  subscribeToCharacterList((list) => {
+  subscribeToCampaign((data) => {\n    campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };\n    applyCampaignAmbience();\n  });\n\n  subscribeToCharacterList((list) => {
     allCharacters = list;
     if (currentUser) {
       handleUserSessionState();
@@ -563,7 +570,7 @@ function renderMestrePanel() {
         ${isCurrent ? `<span class="mestre-card-badge"><i class="fa-solid fa-eye"></i> Em Exibição</span>` : ""}
       </div>
       <div class="mestre-card-body">
-        <div class="mestre-card-title">${name}</div>
+        <div class="mestre-card-title">${name} ${isDead ? '<span class="death-status-pill">MORTO</span>' : ""}</div>
         <div class="mestre-card-sub"><i class="fa-solid fa-user"></i> ${userLabel} • ${ocupacao}</div>
         
         <div class="mestre-stats-pill-group">
