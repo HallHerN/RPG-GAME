@@ -350,15 +350,39 @@ export function subscribeToCampaign(callback) {
 
 export async function updateCampaignAmbience(ambience) {
   const user = auth?.currentUser;
-  const authorized = Boolean(user && user.emailVerified === true && isMestreUserEmail(user.email));
-  if (!authorized) throw new Error("Apenas um Mestre autorizado pode alterar a ambientação.");
+  if (!user) throw new Error("Faça login com a conta de Mestre antes de alterar a ambientação.");
+
+  // Firebase caches ID tokens. Refresh the user and token so Firestore Rules
+  // evaluate the latest email_verified claim after email verification.
+  await user.reload();
+  const refreshedUser = auth?.currentUser || user;
+  await refreshedUser.getIdToken(true);
+
+  const authorized = Boolean(
+    refreshedUser.emailVerified === true && isMestreUserEmail(refreshedUser.email)
+  );
+  if (!authorized) {
+    throw new Error("A conta precisa usar um e-mail de Mestre autorizado e estar verificada.");
+  }
+
   const safe = {
     period: ["dia", "noite", "amanhecer", "anoitecer"].includes(ambience?.period) ? ambience.period : "dia",
     weather: ["limpo", "chuva", "tempestade", "neve", "neblina"].includes(ambience?.weather) ? ambience.weather : "chuva",
-    updatedAt: Date.now(), updatedBy: user.uid
+    updatedAt: Date.now(), updatedBy: refreshedUser.uid
   };
   if (!useFirebase || !db) throw new Error("A ambientação compartilhada exige conexão com o Firebase.");
-  await setDoc(doc(db, "campaigns", CAMPAIGN_ID), safe, { merge: true });
+
+  try {
+    await setDoc(doc(db, "campaigns", CAMPAIGN_ID), safe, { merge: true });
+  } catch (error) {
+    if (error?.code === "permission-denied") {
+      throw new Error(
+        `O Firestore do projeto "${firebaseConfig.projectId}" recusou a alteração. Confirme se as regras foram publicadas nesse mesmo projeto e se elas autorizam o e-mail de Mestre verificado usado nesta sessão.`
+      );
+    }
+    throw error;
+  }
+
   return safe;
 }
 
