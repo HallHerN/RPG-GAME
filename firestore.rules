@@ -46,7 +46,9 @@ service cloud.firestore {
       let wasDead = resource.data.get("death", {}).get("isDead", false);
       let willBeDead = request.resource.data.get("death", {}).get("isDead", false);
       return (!wasDead && willBeDead)
-        ? newHistory.size() == oldHistory.size() + 1
+        ? (oldHistory.size() < 50
+            ? newHistory.size() == oldHistory.size() + 1
+            : newHistory.size() == 50)
         : newHistory == oldHistory;
     }
 
