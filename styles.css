@@ -4886,3 +4886,13 @@ body[data-weather="neve"]::after {
 @keyframes snowfall-near {
   to { transform: translate3d(24px, 180px, 0); }
 }
+
+
+/* Use longer ambience loops for calmer movement. */
+body[data-weather="chuva"]::before { animation-duration: 1.45s; }
+body[data-weather="chuva"]::after { animation-duration: 1.15s; }
+body[data-weather="tempestade"]::before { animation-duration: 1.35s, 11s; }
+body[data-weather="tempestade"]::after { animation-duration: 1.1s; }
+body[data-weather="neve"]::before { animation-duration: 25s; }
+body[data-weather="neve"]::after { animation-duration: 17s; }
+#nightmare-ambience-overlay { animation-duration: 14s; }
