@@ -2828,7 +2828,7 @@ function formatDiceFormula(groups, mod = 0) {
 
 function updateDiceRollButtonLabel() {
   if (!DOM.diceRollBtnLabel) return;
-  const mod = getEffectiveDiceMod();
+  const mod = symbolDiceMode ? 0 : getEffectiveDiceMod();
   const groups = dicePool.length > 0
     ? dicePool
     : [{ sides: getEffectiveDieSides(), count: getEffectiveDiceQty() }];
