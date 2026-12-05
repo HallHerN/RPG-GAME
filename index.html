@@ -597,12 +597,19 @@
               <option value="limpo">Céu limpo</option><option value="chuva">Chuva</option><option value="tempestade">Tempestade</option><option value="neve">Neve</option><option value="neblina">Neblina</option>
             </select>
           </label>
+          <label>Modo visual
+            <select id="ambience-mode" class="form-control">
+              <option value="normal">Normal</option>
+              <option value="pesadelo">Pesadelo — tema sanguinário</option>
+            </select>
+          </label>
+
           <button type="button" id="ambience-save" class="btn-gold">Aplicar ambientação</button>
           <button type="button" id="ambience-effects-toggle" class="btn-dark ambience-effects-toggle" aria-pressed="true">
             <i class="fa-solid fa-pause"></i> Pausar efeitos climáticos
           </button>
         </div>
-        <p id="ambience-status" class="ambience-status">Padrão da campanha: Dia · Chuva</p>
+        <p id="ambience-status" class="ambience-status">Padrão da campanha: Dia · Chuva · Normal</p>
       </section>
       <div id="mestre-panel-grid" class="mestre-cards-grid">
         <!-- Rendered dynamically with character overview cards -->
