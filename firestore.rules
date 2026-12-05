@@ -44,7 +44,8 @@ service cloud.firestore {
       let death = request.resource.data.get("death", {});
       let history = request.resource.data.get("deathHistory", []);
       return death.get("isDead", false) == false
-        && history.size() == 0;
+        && history.size() == 0
+        && !allHealthTracksFull(request.resource.data);
     }
 
     function deathTransitionAllowed() {
@@ -99,7 +100,10 @@ service cloud.firestore {
           && request.resource.data.userId == request.auth.uid
           && startsAlive());
       allow update: if isMaster()
-        || (ownsCharacter() && deathTransitionAllowed() && deathHistoryAllowed());
+        || (ownsCharacter()
+          && resource.data.get("death", {}).get("isDead", false) == false
+          && deathTransitionAllowed()
+          && deathHistoryAllowed());
       allow delete: if isMaster();
     }
 
