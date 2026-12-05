@@ -4730,7 +4730,7 @@ body[data-period][data-weather][data-ambience-mode="pesadelo"] {
   background-color: #090104;
   background-image:
     linear-gradient(180deg, rgba(35, 0, 9, .48), rgba(7, 0, 3, .44)),
-    url("./assets/nightmare-blood.webp");
+    url("./assets/nightmare-blood.jpg");
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;

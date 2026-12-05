@@ -94,6 +94,10 @@ app.get("/assets/nightmare-blood.webp", (_req, res) => {
   res.sendFile(path.join(__dirname, "assets", "nightmare-blood.webp"));
 });
 
+app.get("/assets/nightmare-blood.jpg", (_req, res) => {
+  res.sendFile(path.join(__dirname, "assets", "nightmare-blood.jpg"));
+});
+
 app.get("/:asset", (req, res, next) => {
   const asset = req.params.asset;
   if (!PUBLIC_FILES.has(asset)) return next();
