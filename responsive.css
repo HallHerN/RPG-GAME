@@ -530,3 +530,222 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ============================================================
+   FINAL RESPONSIVE FIXES — Assimilation track + floating dice
+   Keep these rules at the end to override legacy mobile rules.
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sheet-container,
+.sheet-main-grid,
+.det-ass-track-container,
+.bowtie-track {
+  min-width: 0;
+}
+
+/* Keep all ten assimilation nodes on one continuous horizontal line.
+   The badges may stack vertically on narrow screens, but the track never wraps. */
+.bowtie-track {
+  display: grid !important;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: clamp(1px, 0.7vw, 6px);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 14px 0;
+  flex: 1 1 auto;
+  flex-wrap: nowrap !important;
+}
+
+.bowtie-node {
+  width: clamp(18px, 5.8vw, 30px);
+  height: clamp(18px, 5.8vw, 30px);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  justify-self: center;
+  font-size: clamp(0.68rem, 2.8vw, 1.15rem);
+  line-height: 1;
+}
+
+/* Prevent long labels and nested grids from widening the page. */
+.sheet-container *,
+.modal-card *,
+.dice-balloon-widget * {
+  min-width: 0;
+}
+
+@media (max-width: 880px) {
+  .det-ass-track-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .circle-badge {
+    align-self: center;
+    flex: 0 0 auto;
+  }
+
+  .bowtie-track {
+    width: 100%;
+    margin: 8px 0;
+  }
+}
+
+/* Floating dice: isolate the widget from the sheet's layout and avoid
+   Android Chrome's backdrop-filter/transform compositing artifacts. */
+.dice-balloon-widget {
+  position: fixed !important;
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto !important;
+  z-index: 1200 !important;
+  width: auto;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.dice-balloon-popover {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(68dvh, 620px);
+  min-height: 0;
+  overflow: hidden;
+  background: #190811;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  transition: opacity 160ms ease, visibility 160ms ease !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.78), 0 0 18px rgba(200, 32, 54, 0.2);
+  isolation: isolate;
+}
+
+.dice-balloon-popover.open {
+  transform: none !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.dice-balloon-body {
+  min-height: 0;
+  max-height: inherit;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+.dice-type-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dice-type-btn {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dice-qty-mod-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dice-actions-row {
+  flex-wrap: wrap;
+}
+
+.dice-add-btn {
+  flex: 0 0 auto;
+}
+
+.dice-roll-btn {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .dice-balloon-widget {
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    max-width: calc(100vw - 20px);
+  }
+
+  .dice-balloon-popover {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: min(70dvh, 560px);
+    margin-bottom: 10px;
+    border-radius: 13px;
+  }
+
+  .dice-balloon-header {
+    padding: 10px 12px;
+  }
+
+  .dice-balloon-body {
+    padding: 10px 12px 12px;
+    gap: 10px;
+  }
+
+  .dice-qty-mod-row {
+    gap: 7px;
+  }
+
+  .dice-actions-row {
+    align-items: stretch;
+  }
+
+  .dice-add-btn,
+  .dice-roll-btn {
+    min-height: 42px;
+  }
+
+  .dice-fab-btn {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 360px) {
+  .dice-type-grid {
+    gap: 4px;
+  }
+
+  .dice-type-btn {
+    padding: 7px 3px;
+    font-size: 0.74rem;
+  }
+
+  .dice-balloon-title-wrap {
+    font-size: 0.82rem;
+  }
+
+  .dice-qty-mod-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-balloon-popover,
+  .dice-fab-btn {
+    transition: none !important;
+  }
+}
