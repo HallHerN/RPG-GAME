@@ -277,31 +277,6 @@
           </div>
         </div>
 
-        <!-- Identity Fields List (Lines matching PDF) -->
-        <div class="identity-fields-list">
-          <div class="identity-field-row">
-            <span class="field-label">Evento Marcante:</span>
-            <input type="text" id="field-evento-marcante" class="field-input" placeholder="Insira o evento marcante...">
-          </div>
-          <div class="identity-field-row">
-            <span class="field-label">Ocupação:</span>
-            <input type="text" id="field-ocupacao" class="field-input" placeholder="Insira a ocupação...">
-          </div>
-          <div class="identity-field-row">
-            <span class="field-label">Geração:</span>
-            <input type="text" id="field-geracao" class="field-input" placeholder="Insira a geração...">
-          </div>
-          <div class="identity-field-row">
-            <span class="field-label">Propósitos Pessoais:</span>
-            <input type="text" id="field-propositos-pessoais" class="field-input"
-              placeholder="Insira os propósitos pessoais...">
-          </div>
-          <div class="identity-field-row">
-            <span class="field-label">Propósitos Coletivos:</span>
-            <input type="text" id="field-propositos-coletivos" class="field-input"
-              placeholder="Insira os propósitos coletivos...">
-          </div>
-        </div>
       </section>
 
       <!-- Main Two-Column Grid -->
@@ -586,6 +561,9 @@
             </select>
           </label>
           <button type="button" id="ambience-save" class="btn-gold">Aplicar ambientação</button>
+          <button type="button" id="ambience-effects-toggle" class="btn-dark ambience-effects-toggle" aria-pressed="true">
+            <i class="fa-solid fa-pause"></i> Pausar efeitos climáticos
+          </button>
         </div>
         <p id="ambience-status" class="ambience-status">Padrão da campanha: Dia · Chuva</p>
       </section>
@@ -676,6 +654,28 @@
       <p class="modal-subtitle">Defina os traços únicos que moldam a identidade do seu personagem.</p>
 
       <div class="caracteristicas-grid">
+        <h3 class="caract-section-title">Identidade e trajetória</h3>
+        <div class="caract-field-group">
+          <label class="caract-label" for="caract-ocupacao"><i class="fa-solid fa-briefcase"></i> Ocupação / Classe</label>
+          <input type="text" id="caract-ocupacao" class="form-control" placeholder="ex: Vigilante das Sombras, Caçador, Erudito">
+        </div>
+        <div class="caract-field-group">
+          <label class="caract-label" for="caract-geracao"><i class="fa-solid fa-shield-halved"></i> Geração</label>
+          <input type="text" id="caract-geracao" class="form-control" placeholder="ex: Primeira Geração, Nova Era">
+        </div>
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label" for="caract-evento-marcante"><i class="fa-solid fa-scroll"></i> Evento Marcante</label>
+          <input type="text" id="caract-evento-marcante" class="form-control" placeholder="ex: A grande tormenta de cinzas no solstício">
+        </div>
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label" for="caract-propositos-pessoais"><i class="fa-solid fa-bullseye"></i> Propósitos Pessoais</label>
+          <textarea id="caract-propositos-pessoais" class="form-control form-textarea" rows="2" placeholder="O que seu personagem deseja alcançar?"></textarea>
+        </div>
+        <div class="caract-field-group caract-full-width">
+          <label class="caract-label" for="caract-propositos-coletivos"><i class="fa-solid fa-users"></i> Propósitos Coletivos</label>
+          <textarea id="caract-propositos-coletivos" class="form-control form-textarea" rows="2" placeholder="O que seu grupo pretende alcançar?"></textarea>
+        </div>
+        <h3 class="caract-section-title">Traços pessoais</h3>
         <!-- Virtude -->
         <div class="caract-field-group">
           <label class="caract-label"><i class="fa-solid fa-star" style="color:#d4af37;"></i> Virtude Principal</label>
