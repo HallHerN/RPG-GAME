@@ -5107,3 +5107,8 @@ body[data-weather="tempestade"]::before {
 .dice-symbol-totals strong{display:block;font-size:1.2rem;color:#ffe19a}
 .dice-symbol-totals small{grid-column:1/-1;color:#ffd0d2;line-height:1.4}
 @media(max-width:560px){.dice-symbol-totals{grid-template-columns:1fr}}
+
+.dice-symbol-legend{display:flex;flex-wrap:wrap;gap:8px}
+.dice-symbol-legend span{flex:1 1 95px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.06);text-align:center;font-size:.8rem}
+.dice-symbol-health-preview{margin:0;padding:8px 10px;border-left:3px solid #42c990;border-radius:4px;background:rgba(66,201,144,.08);color:#b9f1d8;font-size:.82rem;line-height:1.4}
+.dice-symbol-health-preview.has-health-penalty{border-left-color:#ff596b;background:rgba(255,89,107,.1);color:#ffc1c8}
