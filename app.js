@@ -908,18 +908,22 @@ function renderPraticas() {
 
 // 5. RENDER SAÚDE SYSTEM (Drop icons & severity levels)
 function ensureRemainingHealthModel() {
-  if (!currentCharacter || currentCharacter.saudeModelo === 2) return false;
-  const inst = currentCharacter.instintos || {};
-  const maxDrops = Math.max(1, 1 + (Number(inst.potencia) || 0) + (Number(inst.resolucao) || 0));
-  const keys = SAUDE_LEVELS_CONFIG.map(level => level.key);
+  if (!currentCharacter || currentCharacter.saudeModelo === 3) return false;
+  const previousModel = Number(currentCharacter.saudeModelo) || 1;
   const oldHealth = currentCharacter.saude || {};
   const remainingHealth = {};
-  keys.forEach(key => {
-    const previousDamage = Math.max(0, Number(oldHealth[key]) || 0);
-    remainingHealth[key] = Math.max(0, maxDrops - Math.min(maxDrops, previousDamage));
+  SAUDE_LEVELS_CONFIG.forEach(({ key }) => {
+    const previousValue = Math.max(0, Number(oldHealth[key]) || 0);
+    if (previousModel === 2) {
+      // Expand the old 5-point track to 10 while preserving prior damage.
+      remainingHealth[key] = Math.min(10, previousValue + 5);
+    } else {
+      // Older records stored damage taken instead of remaining health.
+      remainingHealth[key] = Math.max(0, 10 - Math.min(10, previousValue));
+    }
   });
   currentCharacter.saude = remainingHealth;
-  currentCharacter.saudeModelo = 2;
+  currentCharacter.saudeModelo = 3;
   return true;
 }
 
@@ -930,7 +934,7 @@ function renderSaude() {
   const resolucao = inst.resolucao || 0;
   const baseHealth = 1 + potencia + resolucao;
 
-  DOM.saudeFormulaVal.textContent = `Base: ${baseHealth} · Dano: 6 → 5 → 4 → 3 → 2 → 1`;
+  DOM.saudeFormulaVal.textContent = "10 gotas por etapa · dano: 6 → 5 → 4 → 3 → 2 → 1 · morre quando todas zeram";
 
   DOM.saudeLevelsStack.innerHTML = "";
   const saudeData = currentCharacter.saude || {};
@@ -942,7 +946,7 @@ function renderSaude() {
     item.className = `saude-level-item level-${level}`;
 
     let dropsHtml = "";
-    for (let i = 1; i <= baseHealth; i++) {
+    for (let i = 1; i <= 10; i++) {
       const activeClass = i <= activeDrops ? "active" : "";
       dropsHtml += `<i class="fa-solid fa-droplet health-drop ${activeClass}" data-key="${key}" data-val="${i}"></i>`;
     }
@@ -1442,8 +1446,7 @@ function setupEventListeners() {
     const btnPlus = e.target.closest(".btn-saude-plus");
     if (btnPlus) {
       const key = btnPlus.getAttribute("data-key");
-      const maxDrops = 1 + (Number(currentCharacter.instintos?.potencia) || 0) + (Number(currentCharacter.instintos?.resolucao) || 0);
-      currentCharacter.saude[key] = Math.min(maxDrops, (currentCharacter.saude[key] || 0) + 1);
+      currentCharacter.saude[key] = Math.min(10, (currentCharacter.saude[key] || 0) + 1);
       renderSaude();
       checkAndMarkDeath();
       saveCharacterChanges();
