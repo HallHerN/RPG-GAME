@@ -402,11 +402,23 @@ export async function updateCharacterData(characterData) {
       const allTracksFull = healthKeys.every(key => Number(characterData.saude?.[key] || 0) >= 10);
       const wasDead = existing.death?.isDead === true;
       const nextData = { ...characterData };
-      if (wasDead) nextData.death = existing.death;
-      else if (allTracksFull) {
+
+      // Death state and history are authoritative in Firestore. Never allow a
+      // stale local snapshot (for example, from before a GM revival) to
+      // reintroduce an old death flag or overwrite the audit history.
+      if (wasDead) {
+        nextData.death = existing.death;
+        if (Array.isArray(existing.deathHistory)) nextData.deathHistory = existing.deathHistory;
+      } else if (allTracksFull) {
         nextData.death = { isDead: true, diedAt: Date.now(), diedBy: auth?.currentUser?.uid || null };
         nextData.deathHistory = [...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []), { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null }].slice(-50);
+      } else {
+        if (Object.prototype.hasOwnProperty.call(existing, "death")) nextData.death = existing.death;
+        else delete nextData.death;
+        if (Array.isArray(existing.deathHistory)) nextData.deathHistory = existing.deathHistory;
+        else delete nextData.deathHistory;
       }
+
       await setDoc(charRef, nextData, { merge: true });
     } catch (e) {
       console.error("Firestore update failed:", e);
