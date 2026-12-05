@@ -294,7 +294,6 @@
 
       <!-- Character Identity Header Section -->
       <section class="character-identity-grid">
-        <!-- Left Column: Character Photo + Name -->
         <div class="character-profile-col">
           <div id="character-photo-card" class="character-photo-card" title="Clique para alterar a foto do personagem">
             <img id="character-photo-img" class="character-photo-img" src="" alt="Foto do Personagem" style="display: none;">
@@ -306,15 +305,23 @@
               <i class="fa-solid fa-camera"></i> Alterar Foto
             </button>
           </div>
+        </div>
 
-          <!-- Character Name Display / Edit -->
+        <div class="character-summary-col">
           <div class="character-name-box">
             <div id="display-character-name" class="character-name-display">Ryan</div>
             <input type="text" id="input-character-name" class="character-name-input" value="Ryan" style="display: none;"
               placeholder="Nome do Personagem">
           </div>
+          <section class="character-bio-card" aria-labelledby="character-bio-title">
+            <h2 id="character-bio-title" class="character-bio-title">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i> Biografia breve
+            </h2>
+            <textarea id="character-bio-input" class="form-control form-textarea character-bio-input" rows="7"
+              maxlength="600" placeholder="Conte um pouco sobre a história, personalidade ou objetivos do personagem..."></textarea>
+            <small class="character-bio-hint">Salva automaticamente ao sair do campo · até 600 caracteres</small>
+          </section>
         </div>
-
       </section>
 
       <!-- Main Two-Column Grid -->
