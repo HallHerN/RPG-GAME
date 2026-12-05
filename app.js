@@ -31,6 +31,12 @@ let isCustomDieSides = false;
 let dicePool = [];
 let diceHistory = [];
 let campaignAmbience = { period: "dia", weather: "chuva" };
+let ambienceEffectsEnabled = true;
+try {
+  ambienceEffectsEnabled = localStorage.getItem("ambienceEffectsEnabled") !== "false";
+} catch (error) {
+  // Keep effects enabled when local storage is unavailable.
+}
 
 // DOM Elements
 const DOM = {
@@ -91,12 +97,6 @@ const DOM = {
   displayCharacterName: document.getElementById("display-character-name"),
   inputCharacterName: document.getElementById("input-character-name"),
 
-  fieldEventoMarcante: document.getElementById("field-evento-marcante"),
-  fieldOcupacao: document.getElementById("field-ocupacao"),
-  fieldGeracao: document.getElementById("field-geracao"),
-  fieldPropositosPessoais: document.getElementById("field-propositos-pessoais"),
-  fieldPropositosColetivos: document.getElementById("field-propositos-coletivos"),
-
   // Grid Containers
   gridInstintos: document.getElementById("grid-instintos"),
   gridConhecimentos: document.getElementById("grid-conhecimentos"),
@@ -120,6 +120,7 @@ const DOM = {
   ambiencePeriod: document.getElementById("ambience-period"),
   ambienceWeather: document.getElementById("ambience-weather"),
   ambienceSave: document.getElementById("ambience-save"),
+  ambienceEffectsToggle: document.getElementById("ambience-effects-toggle"),
   ambienceStatus: document.getElementById("ambience-status"),
   deathOverlay: document.getElementById("character-death-overlay"),
   deathLogout: document.getElementById("btn-death-logout"),
@@ -168,6 +169,11 @@ const DOM = {
   caracteristicasModal: document.getElementById("caracteristicas-modal"),
   btnCloseCaracteristicas: document.getElementById("btn-close-caracteristicas"),
   btnSaveCaracteristicas: document.getElementById("btn-save-caracteristicas"),
+  caractEventoMarcante: document.getElementById("caract-evento-marcante"),
+  caractOcupacao: document.getElementById("caract-ocupacao"),
+  caractGeracao: document.getElementById("caract-geracao"),
+  caractPropositosPessoais: document.getElementById("caract-propositos-pessoais"),
+  caractPropositosColetivos: document.getElementById("caract-propositos-coletivos"),
   caractVirtude: document.getElementById("caract-virtude"),
   caractVicio: document.getElementById("caract-vicio"),
   caractAparencia: document.getElementById("caract-aparencia"),
@@ -613,8 +619,15 @@ function renderMestrePanel() {
 function applyCampaignAmbience() {
   document.body.dataset.period = campaignAmbience.period || "dia";
   document.body.dataset.weather = campaignAmbience.weather || "chuva";
+  document.body.dataset.ambienceEffects = ambienceEffectsEnabled ? "on" : "off";
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
   if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
+  if (DOM.ambienceEffectsToggle) {
+    DOM.ambienceEffectsToggle.setAttribute("aria-pressed", String(ambienceEffectsEnabled));
+    DOM.ambienceEffectsToggle.innerHTML = ambienceEffectsEnabled
+      ? '<i class="fa-solid fa-pause"></i> Pausar efeitos climáticos'
+      : '<i class="fa-solid fa-play"></i> Ativar efeitos climáticos';
+  }
 }
 
 function previewCampaignAmbience() {
@@ -687,12 +700,6 @@ function renderAll() {
     DOM.displayCharacterName.textContent = "Nenhum Personagem";
     DOM.inputCharacterName.value = "";
 
-    DOM.fieldEventoMarcante.value = "";
-    DOM.fieldOcupacao.value = "";
-    DOM.fieldGeracao.value = "";
-    DOM.fieldPropositosPessoais.value = "";
-    DOM.fieldPropositosColetivos.value = "";
-
     DOM.gridInstintos.innerHTML = "<p style='color:#888; font-size:0.85rem;'>Nenhum personagem cadastrado ou selecionado.</p>";
     DOM.gridConhecimentos.innerHTML = "<p style='color:#888; font-size:0.85rem;'>Nenhum personagem cadastrado ou selecionado.</p>";
     DOM.gridPraticas.innerHTML = "<p style='color:#888; font-size:0.85rem;'>Nenhum personagem cadastrado ou selecionado.</p>";
@@ -742,11 +749,6 @@ function renderIdentityHeader() {
   DOM.displayCharacterName.textContent = h.characterName || "Sem Nome";
   DOM.inputCharacterName.value = h.characterName || "Sem Nome";
 
-  DOM.fieldEventoMarcante.value = h.eventoMarcante || "";
-  DOM.fieldOcupacao.value = h.ocupacao || "";
-  DOM.fieldGeracao.value = h.geracao || "";
-  DOM.fieldPropositosPessoais.value = h.propositosPessoais || "";
-  DOM.fieldPropositosColetivos.value = h.propositosColetivos || "";
 }
 
 // 2. RENDER INSTINTOS (Square icons)
@@ -1131,6 +1133,22 @@ function setupEventListeners() {
   });
 
   if (DOM.ambienceSave) DOM.ambienceSave.addEventListener("click", saveCampaignAmbience);
+  if (DOM.ambienceEffectsToggle) {
+    DOM.ambienceEffectsToggle.addEventListener("click", () => {
+      ambienceEffectsEnabled = !ambienceEffectsEnabled;
+      try {
+        localStorage.setItem("ambienceEffectsEnabled", String(ambienceEffectsEnabled));
+      } catch (error) {
+        // The toggle still works for this session without local storage.
+      }
+      applyCampaignAmbience();
+      if (DOM.ambienceStatus) {
+        DOM.ambienceStatus.textContent = ambienceEffectsEnabled
+          ? "Efeitos climáticos ativados neste dispositivo."
+          : "Efeitos climáticos pausados neste dispositivo.";
+      }
+    });
+  }
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.addEventListener("change", previewCampaignAmbience);
   if (DOM.ambienceWeather) DOM.ambienceWeather.addEventListener("change", previewCampaignAmbience);
 
@@ -1201,21 +1219,6 @@ function setupEventListeners() {
   DOM.inputCharacterName.addEventListener("keydown", (e) => {
     if (e.key === "Enter") DOM.inputCharacterName.blur();
   });
-
-  // Header Field Inputs Change
-  const bindHeaderField = (inputEl, fieldKey) => {
-    inputEl.addEventListener("input", (e) => {
-      if (!currentCharacter.header) currentCharacter.header = {};
-      currentCharacter.header[fieldKey] = e.target.value;
-      saveCharacterChanges();
-    });
-  };
-
-  bindHeaderField(DOM.fieldEventoMarcante, "eventoMarcante");
-  bindHeaderField(DOM.fieldOcupacao, "ocupacao");
-  bindHeaderField(DOM.fieldGeracao, "geracao");
-  bindHeaderField(DOM.fieldPropositosPessoais, "propositosPessoais");
-  bindHeaderField(DOM.fieldPropositosColetivos, "propositosColetivos");
 
   // Instintos Clicks & Controls
   DOM.gridInstintos.addEventListener("click", (e) => {
@@ -1599,6 +1602,12 @@ function setupEventListeners() {
     DOM.btnOpenCaracteristicas.addEventListener("click", () => {
       if (!currentCharacter) return;
       const c = currentCharacter.caracteristicas || {};
+      const h = currentCharacter.header || {};
+      if (DOM.caractEventoMarcante) DOM.caractEventoMarcante.value = c.eventoMarcante ?? h.eventoMarcante ?? "";
+      if (DOM.caractOcupacao) DOM.caractOcupacao.value = c.ocupacao ?? h.ocupacao ?? "";
+      if (DOM.caractGeracao) DOM.caractGeracao.value = c.geracao ?? h.geracao ?? "";
+      if (DOM.caractPropositosPessoais) DOM.caractPropositosPessoais.value = c.propositosPessoais ?? h.propositosPessoais ?? "";
+      if (DOM.caractPropositosColetivos) DOM.caractPropositosColetivos.value = c.propositosColetivos ?? h.propositosColetivos ?? "";
       if (DOM.caractVirtude) DOM.caractVirtude.value = c.virtude || "";
       if (DOM.caractVicio) DOM.caractVicio.value = c.vicio || "";
       if (DOM.caractAparencia) DOM.caractAparencia.value = c.aparencia || "";
@@ -1620,6 +1629,18 @@ function setupEventListeners() {
     DOM.btnSaveCaracteristicas.addEventListener("click", () => {
       if (!currentCharacter) return;
       if (!currentCharacter.caracteristicas) currentCharacter.caracteristicas = {};
+      currentCharacter.caracteristicas.eventoMarcante = DOM.caractEventoMarcante?.value.trim() || "";
+      currentCharacter.caracteristicas.ocupacao = DOM.caractOcupacao?.value.trim() || "";
+      currentCharacter.caracteristicas.geracao = DOM.caractGeracao?.value.trim() || "";
+      currentCharacter.caracteristicas.propositosPessoais = DOM.caractPropositosPessoais?.value.trim() || "";
+      currentCharacter.caracteristicas.propositosColetivos = DOM.caractPropositosColetivos?.value.trim() || "";
+      if (currentCharacter.header) {
+        delete currentCharacter.header.eventoMarcante;
+        delete currentCharacter.header.ocupacao;
+        delete currentCharacter.header.geracao;
+        delete currentCharacter.header.propositosPessoais;
+        delete currentCharacter.header.propositosColetivos;
+      }
       currentCharacter.caracteristicas.virtude = DOM.caractVirtude?.value.trim() || "";
       currentCharacter.caracteristicas.vicio = DOM.caractVicio?.value.trim() || "";
       currentCharacter.caracteristicas.aparencia = DOM.caractAparencia?.value.trim() || "";
