@@ -44,6 +44,8 @@ export function isMestreUserEmail(email) {
 let authStateCallback = null;
 let characterSyncCallback = null;
 let characterListCallback = null;
+// Invalidates pending async work whenever Firebase reports a new auth state.
+let authStateVersion = 0;
 
 let activeCharacterUnsubscribe = null;
 let characterListUnsubscribe = null;
@@ -88,7 +90,7 @@ export function saveLocalCharacter(characterData) {
     chars.push({ ...characterData, updatedAt: Date.now() });
   }
   localStorage.setItem(LOCAL_STORAGE_KEY_CHARS, JSON.stringify(chars));
-  if (characterListCallback) {
+  if (!useFirebase && characterListCallback) {
     characterListCallback(chars);
   }
 }
@@ -143,7 +145,16 @@ export async function initDatabase(onStatusUpdate) {
     if (onStatusUpdate) onStatusUpdate("firebase", "Conectado ao Firebase Firestore (Tempo Real)");
 
     onAuthStateChanged(auth, async (user) => {
+      // Firestore reads/writes below are asynchronous. A newer auth event
+      // (logout or account switch) must invalidate this callback so an older
+      // session can never overwrite the current user's local state.
+      const eventVersion = ++authStateVersion;
+
       if (user) {
+        const isCurrentAuthEvent = () =>
+          eventVersion === authStateVersion &&
+          auth?.currentUser?.uid === user.uid;
+
         const userDocRef = doc(db, "users", user.uid);
         let userSnap = null;
         try {
@@ -151,6 +162,9 @@ export async function initDatabase(onStatusUpdate) {
         } catch (e) {
           console.warn("Error checking user doc:", e);
         }
+
+        // Do not continue processing data fetched for a previous account.
+        if (!isCurrentAuthEvent()) return;
 
         let userData = null;
         const userEmailClean = user.email ? user.email.toLowerCase() : "";
@@ -183,7 +197,13 @@ export async function initDatabase(onStatusUpdate) {
             needsUpdate = true;
           }
           if (needsUpdate) {
-            try { await updateDoc(userDocRef, updates); } catch (e) { console.error("Error updating user doc:", e); }
+            if (!isCurrentAuthEvent()) return;
+            try {
+              await updateDoc(userDocRef, updates);
+            } catch (e) {
+              console.error("Error updating user doc:", e);
+            }
+            if (!isCurrentAuthEvent()) return;
           }
         } else {
           // Automatic DB registration for Google Login or authenticated Firebase users
@@ -206,8 +226,12 @@ export async function initDatabase(onStatusUpdate) {
           } catch (e) {
             console.error("Error creating user doc in Firestore:", e);
           }
+          if (!isCurrentAuthEvent()) return;
         }
 
+        // Final guard also protects localStorage and UI callbacks from stale
+        // auth events that completed after logout or another account login.
+        if (!isCurrentAuthEvent()) return;
         saveRegisteredUserLocal(userData);
         localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
         if (authStateCallback) authStateCallback(userData);
@@ -275,13 +299,17 @@ export function subscribeToCharacterList(callback) {
 export function subscribeToCharacter(characterId, callback) {
   characterSyncCallback = callback;
 
+  if (activeCharacterUnsubscribe) {
+    activeCharacterUnsubscribe();
+    activeCharacterUnsubscribe = null;
+  }
+
   if (!characterId) {
     callback(null);
     return;
   }
 
   if (useFirebase && db) {
-    if (activeCharacterUnsubscribe) activeCharacterUnsubscribe();
 
     const charRef = doc(db, "characters", characterId);
     activeCharacterUnsubscribe = onSnapshot(charRef, (docSnap) => {
@@ -545,7 +573,7 @@ export async function deleteCharacter(characterId) {
 
   const chars = getLocalCharacters().filter(c => c.id !== characterId);
   localStorage.setItem(LOCAL_STORAGE_KEY_CHARS, JSON.stringify(chars));
-  if (characterListCallback) {
+  if (!useFirebase && characterListCallback) {
     characterListCallback(chars);
   }
 
