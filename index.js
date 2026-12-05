@@ -1,6 +1,6 @@
 // Servidor web do Limiar Assimilação.
 // O Firestore continua sendo acessado pelo frontend via Firebase SDK.
-// Firebase Admin é usado no backend para validar tokens em rotas privadas.
+// Firebase Admin valida tokens em rotas privadas do backend.
 
 const express = require("express");
 const path = require("path");
@@ -11,9 +11,8 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 
-// Os arquivos do frontend permanecem na raiz do repositório.
-// Servimos apenas os arquivos públicos necessários: não expomos arquivos
-// internos como index.js, db.js, SQL, configurações ou arquivos de ambiente.
+// O frontend está na raiz do repositório. Somente estes arquivos podem ser
+// servidos publicamente; arquivos internos e configurações ficam inacessíveis.
 const PUBLIC_FILES = new Set([
   "app.js",
   "firebase-db.js",
@@ -27,8 +26,6 @@ app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, service: "limiar-assimilacao" });
 });
 
-// Inicializa Firebase Admin somente quando as credenciais privadas estiverem
-// configuradas no ambiente do servidor (Render -> Environment).
 function initializeFirebaseAdmin() {
   if (getApps().length) return getAuth();
 
@@ -36,7 +33,7 @@ function initializeFirebaseAdmin() {
   if (!rawServiceAccount) {
     console.warn(
       "[Firebase Admin] FIREBASE_SERVICE_ACCOUNT_JSON não configurada. " +
-      "As rotas privadas da API permanecerão indisponíveis."
+      "O health check e o site continuarão disponíveis; rotas privadas retornarão 503."
     );
     return null;
   }
@@ -58,8 +55,6 @@ function initializeFirebaseAdmin() {
 
 const firebaseAuth = initializeFirebaseAdmin();
 
-// Middleware para rotas privadas.
-// O cliente deve enviar: Authorization: Bearer <Firebase ID token>
 async function requireFirebaseUser(req, res, next) {
   if (!firebaseAuth) {
     return res.status(503).json({
@@ -69,7 +64,7 @@ async function requireFirebaseUser(req, res, next) {
   }
 
   const authorization = req.headers.authorization || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) {
     return res.status(401).json({ success: false, error: "Token de acesso ausente." });
   }
@@ -91,20 +86,18 @@ app.get("/api/me", requireFirebaseUser, (req, res) => {
   res.json({ success: true, user: req.user });
 });
 
-// Página inicial.
 app.get("/", (_req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-// Assets explicitamente permitidos. Evita publicar arquivos internos da raiz.
 app.get("/:asset", (req, res, next) => {
   const asset = req.params.asset;
   if (!PUBLIC_FILES.has(asset)) return next();
   return res.sendFile(path.join(__dirname, asset));
 });
 
-// O frontend atual grava personagens diretamente no Firestore.
-// As regras de segurança do Firestore continuam obrigatórias.
+// O frontend persiste os dados diretamente no Firestore.
+// As regras de segurança do Firestore continuam sendo a proteção definitiva.
 app.use("/api", (_req, res) => {
   res.status(404).json({ success: false, error: "Rota da API não encontrada." });
 });
@@ -121,5 +114,4 @@ app.use((err, _req, res, _next) => {
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Limiar Assimilação disponível na porta ${PORT}`);
-  console.log(`Arquivos públicos: ${__dirname}`);
 });
