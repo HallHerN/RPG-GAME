@@ -614,7 +614,7 @@ body {
 .dice-balloon-widget {
   position: fixed !important;
   inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto !important;
-  z-index: 1200 !important;
+  z-index: 950 !important;
   width: auto;
   max-width: calc(100vw - 24px);
   display: flex;
@@ -627,6 +627,7 @@ body {
   box-sizing: border-box;
   width: min(400px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  max-height: min(68vh, 620px);
   max-height: min(68dvh, 620px);
   min-height: 0;
   overflow: hidden;
@@ -692,6 +693,7 @@ body {
   .dice-balloon-popover {
     width: calc(100vw - 20px);
     max-width: calc(100vw - 20px);
+    max-height: min(70vh, 560px);
     max-height: min(70dvh, 560px);
     margin-bottom: 10px;
     border-radius: 13px;
