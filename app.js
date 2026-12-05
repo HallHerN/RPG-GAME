@@ -340,6 +340,8 @@ function showScreen(screenName) {
   if (DOM.loginScreen) DOM.loginScreen.style.display = screenName === "login" ? "flex" : "none";
   if (DOM.creationScreen) DOM.creationScreen.style.display = screenName === "create-char" ? "flex" : "none";
   if (DOM.appScreen) DOM.appScreen.style.display = screenName === "app" ? "block" : "none";
+  // The dice widget is portaled to body, so mirror the active screen explicitly.
+  if (DOM.diceBalloonWidget) DOM.diceBalloonWidget.style.display = screenName === "app" ? "flex" : "none";
   if (screenName !== "app") setDiceBalloonOpen(false);
 }
 
