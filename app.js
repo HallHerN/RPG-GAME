@@ -930,7 +930,7 @@ function renderSaude() {
   const resolucao = inst.resolucao || 0;
   const baseHealth = 1 + potencia + resolucao;
 
-  DOM.saudeFormulaVal.textContent = `Base: ${baseHealth}`;
+  DOM.saudeFormulaVal.textContent = `Base: ${baseHealth} · Dano: 6 → 5 → 4 → 3 → 2 → 1`;
 
   DOM.saudeLevelsStack.innerHTML = "";
   const saudeData = currentCharacter.saude || {};
@@ -1418,6 +1418,8 @@ function setupEventListeners() {
       const key = drop.getAttribute("data-key");
       const val = parseInt(drop.getAttribute("data-val"));
       if (!currentCharacter.saude) currentCharacter.saude = {};
+      const damageLevel = SAUDE_LEVELS_CONFIG.find(level => Number(currentCharacter.saude[level.key]) > 0);
+      if (!damageLevel || damageLevel.key !== key) return;
       currentCharacter.saude[key] = currentCharacter.saude[key] === val ? val - 1 : val;
       renderSaude();
       checkAndMarkDeath();
@@ -1428,6 +1430,8 @@ function setupEventListeners() {
     const btnMinus = e.target.closest(".btn-saude-minus");
     if (btnMinus) {
       const key = btnMinus.getAttribute("data-key");
+      const damageLevel = SAUDE_LEVELS_CONFIG.find(level => Number(currentCharacter.saude?.[level.key]) > 0);
+      if (!damageLevel || damageLevel.key !== key) return;
       currentCharacter.saude[key] = Math.max(0, (currentCharacter.saude[key] || 0) - 1);
       renderSaude();
       checkAndMarkDeath();
