@@ -49,6 +49,8 @@ let authStateVersion = 0;
 
 let activeCharacterUnsubscribe = null;
 let characterListUnsubscribe = null;
+let campaignUnsubscribe = null;
+const CAMPAIGN_ID = "main";
 
 const LOCAL_STORAGE_KEY_CHARS = "rpg_characters_v2";
 const LOCAL_STORAGE_KEY_USER = "rpg_current_user_v2";
@@ -327,6 +329,63 @@ export function subscribeToCharacter(characterId, callback) {
     const local = chars.find(c => c.id === characterId) || null;
     callback(local);
   }
+}
+
+// Campaign ambience is shared by all authenticated users in real time.
+export function subscribeToCampaign(callback) {
+  if (campaignUnsubscribe) campaignUnsubscribe();
+  if (useFirebase && db) {
+    campaignUnsubscribe = onSnapshot(doc(db, "campaigns", CAMPAIGN_ID), (snap) => {
+      callback(snap.exists() ? snap.data() : { period: "dia", weather: "chuva" });
+    }, (error) => {
+      console.error("Erro ao sincronizar ambientação:", error);
+      callback({ period: "dia", weather: "chuva" });
+    });
+  } else {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem("rpg_campaign_ambience") || "{}"); } catch (_) {}
+    callback({ period: local.period || "dia", weather: local.weather || "chuva" });
+  }
+}
+
+export async function updateCampaignAmbience(ambience) {
+  const user = auth?.currentUser;
+  const authorized = Boolean(user && user.emailVerified === true && isMestreUserEmail(user.email));
+  if (!authorized) throw new Error("Apenas um Mestre autorizado pode alterar a ambientação.");
+  const safe = {
+    period: ["dia", "noite", "amanhecer", "anoitecer"].includes(ambience?.period) ? ambience.period : "dia",
+    weather: ["limpo", "chuva", "tempestade", "neve", "neblina"].includes(ambience?.weather) ? ambience.weather : "chuva",
+    updatedAt: Date.now(), updatedBy: user.uid
+  };
+  if (!useFirebase || !db) throw new Error("A ambientação compartilhada exige conexão com o Firebase.");
+  await setDoc(doc(db, "campaigns", CAMPAIGN_ID), safe, { merge: true });
+  return safe;
+}
+
+export async function setCharacterDeathState(characterId, isDead, restoreLevel = 0) {
+  const user = auth?.currentUser;
+  const authorized = Boolean(user && user.emailVerified === true && isMestreUserEmail(user.email));
+  if (!authorized) throw new Error("Apenas um Mestre autorizado pode reviver personagens.");
+  if (!useFirebase || !db) throw new Error("A revivificação exige conexão com o Firebase.");
+  if (!characterId) throw new Error("Personagem inválido.");
+  const ref = doc(db, "characters", characterId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error("Personagem não encontrado.");
+  const char = snap.data();
+  const level = Math.max(0, Math.min(9, Number(restoreLevel) || 0));
+  const event = isDead
+    ? { type: "death", at: Date.now(), by: user.uid }
+    : { type: "revival", at: Date.now(), by: user.uid, restoredHealth: level };
+  const history = Array.isArray(char.deathHistory) ? char.deathHistory : [];
+  const updates = {
+    death: { isDead: Boolean(isDead), ...(isDead ? { diedAt: Date.now(), diedBy: user.uid } : { revivedAt: Date.now(), revivedBy: user.uid }) },
+    deathHistory: [...history, event].slice(-50), updatedAt: Date.now()
+  };
+  if (!isDead) {
+    updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
+  }
+  await updateDoc(ref, updates);
+  return true;
 }
 
 // Save/Update Character Data
