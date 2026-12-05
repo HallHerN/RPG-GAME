@@ -1,0 +1,18 @@
+{
+  "name": "limiar-assimilacao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor web do sistema Limiar Assimilação",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.6.0"
+  }
+}
