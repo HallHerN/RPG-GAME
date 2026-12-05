@@ -122,6 +122,7 @@ const DOM = {
   ambienceSave: document.getElementById("ambience-save"),
   ambienceStatus: document.getElementById("ambience-status"),
   deathOverlay: document.getElementById("character-death-overlay"),
+  deathLogout: document.getElementById("btn-death-logout"),
 
   // Create & Banner Modals
   createCharModal: document.getElementById("create-char-modal"),
@@ -623,11 +624,11 @@ function characterIsDead(character = currentCharacter) {
 function updateDeathOverlay() {
   if (!DOM.deathOverlay) return;
   const dead = characterIsDead();
-  DOM.deathOverlay.classList.toggle("active", Boolean(dead));
-  DOM.deathOverlay.setAttribute("aria-hidden", dead ? "false" : "true");
   const isMaster = currentUser?.role === "mestre";
-  DOM.deathOverlay.style.pointerEvents = isMaster ? "none" : "auto";
-  document.body.classList.toggle("character-is-dead", Boolean(dead) && !isMaster);
+  const showOverlay = Boolean(dead) && !isMaster;
+  DOM.deathOverlay.classList.toggle("active", showOverlay);
+  DOM.deathOverlay.setAttribute("aria-hidden", showOverlay ? "false" : "true");
+  document.body.classList.toggle("character-is-dead", showOverlay);
 }
 
 function checkAndMarkDeath() {
@@ -1101,6 +1102,8 @@ function setupEventListeners() {
       }
     });
   }
+
+  if (DOM.deathLogout) DOM.deathLogout.addEventListener("click", () => logoutUser());
 
   // Master Panel Modal Listeners
   DOM.btnOpenMestrePanel.addEventListener("click", () => {
