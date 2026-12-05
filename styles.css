@@ -4928,3 +4928,17 @@ body[data-weather="tempestade"]::after {
 @keyframes storm-rain-near-seamless {
   to { transform: translate3d(0, 164px, 0); }
 }
+
+
+/* More frequent double lightning strikes during storms. */
+body[data-weather="tempestade"]::before {
+  animation-duration: 1.35s, 6s;
+}
+@keyframes storm-overlay-flash {
+  0%, 1.5%, 2.2%, 3.4%, 4.1%, 48%, 49.5%, 50.2%, 51.4%, 52.1%, 100% {
+    opacity: .18;
+  }
+  .75%, 2.8%, 48.75%, 50.8% {
+    opacity: .48;
+  }
+}
