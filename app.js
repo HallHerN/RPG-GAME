@@ -378,7 +378,12 @@ window.addEventListener("DOMContentLoaded", async () => {
     handleUserSessionState();
   });
 
-  subscribeToCampaign((data) => {\n    campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };\n    applyCampaignAmbience();\n  });\n\n  subscribeToCharacterList((list) => {
+  subscribeToCampaign((data) => {
+    campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva" };
+    applyCampaignAmbience();
+  });
+
+  subscribeToCharacterList((list) => {
     allCharacters = list;
     if (currentUser) {
       handleUserSessionState();
@@ -562,6 +567,7 @@ function renderMestrePanel() {
     const determinacao = typeof char.determinacaoAssimilacao?.determinacao === "number" ? char.determinacaoAssimilacao.determinacao : 5;
     const assimilacao = 10 - determinacao;
     const pressaoStatus = calculateTotalPressao(char);
+    const isDead = char.death?.isDead === true;
 
     card.innerHTML = `
       <div class="mestre-card-thumb">
@@ -586,6 +592,7 @@ function renderMestrePanel() {
           <button class="btn-gold btn-mestre-view-char" data-char-id="${char.id}" style="flex: 1;">
             <i class="fa-solid fa-id-card"></i> Visualizar
           </button>
+          ${isDead && isMestre ? `<button class="btn-revive-character" data-char-id="${char.id}" data-char-name="${name}"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
           ${isMestre ? `
           <button class="btn-danger btn-mestre-delete-char" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
             <i class="fa-solid fa-trash-can"></i> Apagar
@@ -596,6 +603,51 @@ function renderMestrePanel() {
 
     DOM.mestrePanelGrid.appendChild(card);
   });
+}
+
+function applyCampaignAmbience() {
+  document.body.dataset.period = campaignAmbience.period || "dia";
+  document.body.dataset.weather = campaignAmbience.weather || "chuva";
+  if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
+  if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
+}
+
+function characterIsDead(character = currentCharacter) {
+  return character?.death?.isDead === true;
+}
+
+function updateDeathOverlay() {
+  if (!DOM.deathOverlay) return;
+  const dead = characterIsDead();
+  DOM.deathOverlay.classList.toggle("active", Boolean(dead));
+  DOM.deathOverlay.setAttribute("aria-hidden", dead ? "false" : "true");
+  const isMaster = currentUser?.role === "mestre";
+  DOM.deathOverlay.style.pointerEvents = isMaster ? "none" : "auto";
+  document.body.classList.toggle("character-is-dead", Boolean(dead) && !isMaster);
+}
+
+function checkAndMarkDeath() {
+  if (!currentCharacter || characterIsDead()) return;
+  const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+  if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10)) {
+    currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
+    updateDeathOverlay();
+    saveCharacterChanges();
+  }
+}
+
+async function saveCampaignAmbience() {
+  if (currentUser?.role !== "mestre") return;
+  try {
+    campaignAmbience = await updateCampaignAmbience({
+      period: DOM.ambiencePeriod.value,
+      weather: DOM.ambienceWeather.value
+    });
+    applyCampaignAmbience();
+    if (DOM.ambienceStatus) DOM.ambienceStatus.textContent = "Ambientação atualizada para todos os jogadores.";
+  } catch (error) {
+    if (DOM.ambienceStatus) DOM.ambienceStatus.textContent = error.message;
+  }
 }
 
 // MAIN RENDER METHOD
@@ -633,10 +685,12 @@ function renderAll() {
   }
 
   renderIdentityHeader();
+  updateDeathOverlay();
   renderInstintos();
   renderConhecimentos();
   renderPraticas();
   renderSaude();
+  checkAndMarkDeath();
   renderDeterminacaoAssimilacao();
   renderSheetPressureBadge();
   if (DOM.assimilacoesModal && DOM.assimilacoesModal.classList.contains("active")) {
@@ -1054,7 +1108,25 @@ function setupEventListeners() {
     DOM.mestrePanelModal.classList.remove("active");
   });
 
+  if (DOM.ambienceSave) DOM.ambienceSave.addEventListener("click", saveCampaignAmbience);
+
   DOM.mestrePanelGrid.addEventListener("click", async (e) => {
+    const reviveBtn = e.target.closest(".btn-revive-character");
+    if (reviveBtn) {
+      const charId = reviveBtn.getAttribute("data-char-id");
+      const answer = prompt("Defina a quantidade de marcadores em cada contador após a revivificação (0 a 9):", "0");
+      if (answer === null) return;
+      const restoreLevel = Number(answer);
+      if (!Number.isInteger(restoreLevel) || restoreLevel < 0 || restoreLevel > 9) {
+        alert("Informe um valor inteiro entre 0 e 9.");
+        return;
+      }
+      try {
+        await setCharacterDeathState(charId, false, restoreLevel);
+        renderMestrePanel();
+      } catch (error) { alert(error.message); }
+      return;
+    }
     const viewBtn = e.target.closest(".btn-mestre-view-char");
     if (viewBtn) {
       const charId = viewBtn.getAttribute("data-char-id");
@@ -1130,6 +1202,7 @@ function setupEventListeners() {
       currentCharacter.instintos[key] = currentCharacter.instintos[key] === val ? val - 1 : val;
       renderInstintos();
       renderSaude();
+      checkAndMarkDeath();
       saveCharacterChanges();
       return;
     }
