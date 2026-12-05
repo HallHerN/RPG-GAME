@@ -4711,3 +4711,65 @@ body.login-screen-active .login-screen-container {
   min-height: 100svh;
   flex: 1 0 auto;
 }
+
+
+/* Nightmare ambience mode: a persistent blood red palette with a slow, restrained veil. */
+body[data-period][data-weather][data-ambience-mode="pesadelo"] {
+  --bg-dark-void: #090104;
+  --bg-parchment: #1b050a;
+  --bg-card: rgba(34, 4, 12, .96);
+  --border-parchment: #7d1528;
+  --color-accent: #d0163b;
+  --color-cyan: #9f344d;
+  --color-cyan-bright: #ef8297;
+  --color-gold: #f1a0aa;
+  --color-gold-hover: #ffd0d5;
+  --text-main: #f7e3e6;
+  --text-muted: #c9909b;
+  background-color: #090104;
+  background-image:
+    linear-gradient(rgba(17, 0, 5, .42), rgba(9, 0, 3, .72)),
+    radial-gradient(ellipse at 50% 0%, rgba(150, 0, 31, .48), transparent 56%),
+    radial-gradient(ellipse at 8% 82%, rgba(93, 0, 18, .38), transparent 44%),
+    linear-gradient(155deg, #26040c 0%, #090104 66%, #1a0308 100%);
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: scroll;
+}
+
+body[data-ambience-mode="pesadelo"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .2;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(196, 0, 35, .25), transparent 58%),
+    repeating-linear-gradient(155deg, transparent 0 58px, rgba(115, 0, 20, .07) 60px, transparent 62px 118px);
+  animation: nightmare-veil 8s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+
+@keyframes nightmare-veil {
+  from { opacity: .12; }
+  to { opacity: .25; }
+}
+
+body[data-ambience-effects="off"][data-ambience-mode="pesadelo"]::before {
+  display: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-ambience-mode="pesadelo"]::before {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+body.login-screen-active[data-ambience-mode]::before {
+  content: none !important;
+  display: none !important;
+}
