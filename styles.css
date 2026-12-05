@@ -4327,6 +4327,8 @@ body[data-period] .btn-dark {
 body[data-weather="chuva"]::before,
 body[data-weather="tempestade"]::before,
 body[data-weather="neve"]::before,
+body[data-weather="chuva"]::after,
+body[data-weather="tempestade"]::after,
 body[data-weather="neblina"]::after {
   content: "";
   position: fixed;
@@ -4336,17 +4338,55 @@ body[data-weather="neblina"]::after {
 }
 
 body[data-weather="chuva"]::before {
-  opacity: .15;
-  background: repeating-linear-gradient(105deg, transparent 0 14px, rgba(190, 224, 255, .32) 15px, transparent 16px 31px);
-  animation: ambience-rain .65s linear infinite;
+  opacity: .16;
+  background: repeating-linear-gradient(
+    107deg,
+    transparent 0 10px,
+    rgba(190, 218, 245, .34) 11px,
+    transparent 12px 29px
+  );
+  background-size: 34px 132px;
+  background-position: 0 0;
+  animation: ambience-rain .58s linear infinite;
+}
+
+body[data-weather="chuva"]::after {
+  opacity: .19;
+  background: repeating-linear-gradient(
+    108deg,
+    transparent 0 20px,
+    rgba(224, 239, 255, .58) 21px,
+    transparent 22px 47px
+  );
+  background-size: 48px 184px;
+  background-position: 9px 0;
+  filter: blur(.25px);
+  animation: ambience-rain-near .39s linear infinite;
 }
 
 body[data-weather="tempestade"]::before {
   opacity: .2;
   background:
-    repeating-linear-gradient(105deg, transparent 0 12px, rgba(200, 227, 255, .4) 13px, transparent 14px 29px),
+    repeating-linear-gradient(112deg, transparent 0 9px, rgba(200, 227, 255, .38) 10px, transparent 11px 27px),
+    repeating-linear-gradient(108deg, transparent 0 22px, rgba(223, 237, 255, .24) 23px, transparent 24px 51px),
     radial-gradient(ellipse at 50% 0%, rgba(79, 122, 190, .22), transparent 68%);
-  animation: ambience-rain .45s linear infinite, storm-overlay-flash 7s infinite;
+  background-size: 31px 110px, 53px 178px, cover;
+  background-position: 0 0, 12px 0, center top;
+  animation: ambience-storm-rain .43s linear infinite, storm-overlay-flash 7s infinite;
+}
+
+body[data-weather="tempestade"]::after {
+  opacity: .18;
+  background: repeating-linear-gradient(
+    114deg,
+    transparent 0 17px,
+    rgba(231, 243, 255, .66) 18px,
+    transparent 19px 43px
+  );
+  background-size: 45px 164px;
+  background-position: -8px 0;
+  filter: blur(.3px);
+  animation: ambience-rain-near .31s linear infinite;
 }
 
 body[data-weather="neve"]::before {
@@ -4364,7 +4404,11 @@ body[data-weather="neblina"]::after {
   animation: fog-drift 18s ease-in-out infinite alternate;
 }
 
-@keyframes ambience-rain { to { background-position: 0 40px, 0 0; } }
+@keyframes ambience-rain { to { background-position: -8px 132px; } }
+@keyframes ambience-rain-near { to { background-position: 13px 184px; } }
+@keyframes ambience-storm-rain {
+  to { background-position: -12px 110px, 17px 178px, center top; }
+}
 @keyframes snowfall { to { background-position: 18px 210px, -25px 150px; } }
 @keyframes fog-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
 @keyframes storm-overlay-flash {
@@ -4374,7 +4418,9 @@ body[data-weather="neblina"]::after {
 
 @media (prefers-reduced-motion: reduce) {
   body[data-weather="chuva"]::before,
+  body[data-weather="chuva"]::after,
   body[data-weather="tempestade"]::before,
+  body[data-weather="tempestade"]::after,
   body[data-weather="neve"]::before,
   body[data-weather="neblina"]::after,
   body[data-period] {
@@ -4382,7 +4428,6 @@ body[data-weather="neblina"]::after {
     transition: none;
   }
 }
-
 
 /* Campaign ambience backdrops: user-provided generated scenes */
 :root {
@@ -4459,7 +4504,9 @@ body[data-period][data-weather] {
   white-space: nowrap;
 }
 body[data-ambience-effects="off"][data-weather="chuva"]::before,
+body[data-ambience-effects="off"][data-weather="chuva"]::after,
 body[data-ambience-effects="off"][data-weather="tempestade"]::before,
+body[data-ambience-effects="off"][data-weather="tempestade"]::after,
 body[data-ambience-effects="off"][data-weather="neve"]::before,
 body[data-ambience-effects="off"][data-weather="neblina"]::after {
   display: none !important;
@@ -4467,4 +4514,30 @@ body[data-ambience-effects="off"][data-weather="neblina"]::after {
 }
 body[data-ambience-effects="off"][data-weather="tempestade"] {
   animation: none !important;
+}
+
+
+/* Keep the full character profile reachable on short viewports. */
+#caracteristicas-modal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+#caracteristicas-modal .modal-card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@supports (height: 100dvh) {
+  #caracteristicas-modal .modal-card {
+    max-height: calc(100dvh - 32px);
+  }
+}
+#caracteristicas-modal .modal-card::-webkit-scrollbar {
+  width: 8px;
+}
+#caracteristicas-modal .modal-card::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-accent) 65%, transparent);
+  border-radius: 8px;
 }
