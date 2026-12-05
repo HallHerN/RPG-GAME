@@ -4181,3 +4181,7 @@ body { background-image: linear-gradient(var(--ambience-tint, transparent), var(
 .death-overlay-content h1 { color: #ff304e; font: 900 clamp(2rem,7vw,4rem) Cinzel,serif; letter-spacing: .06em; text-shadow: 0 0 24px rgba(255,0,45,.55); }
 .death-overlay-content p { color: #e8cdd2; }
 body.character-is-dead { overflow: hidden; }
+
+body[data-weather="tempestade"] { animation: storm-flash 8s infinite; }
+@keyframes storm-flash { 0%, 91%, 94%, 100% { filter:none; } 92%, 93% { filter:brightness(1.18); } }
+@media (prefers-reduced-motion: reduce) { body[data-weather="tempestade"] { animation:none; } }
