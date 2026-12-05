@@ -2978,6 +2978,13 @@ function renderSymbolDiceRoll() {
     }
     DOM.diceSymbolHealthNote.textContent = notes.join(" ");
   }
+  if (roll.historyEntry) {
+    const keptDice = roll.dice.filter(die => die.kept);
+    roll.historyEntry.total = `${A}A · ${B}B · ${C}C`;
+    roll.historyEntry.valuesText = `${keptDice.length}/${roll.keepCount} mantidos · ` +
+      roll.dice.map(die => `${die.face}${die.kept ? "*" : ""}`).join(", ");
+    renderDiceHistory();
+  }
 }
 
 function rollAssimilationActionDice() {
@@ -3014,11 +3021,11 @@ function rollAssimilationActionDice() {
     DOM.diceResultBox.classList.add("is-rolling");
   }
   if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Clique nos dados para escolher quais manter. Selecione de 1 a " + keepCount + ".";
-  renderSymbolDiceRoll();
-  const valuesText = dice.map(die => `${die.face}${die.kept ? "*" : ""}`).join(", ");
-  diceHistory.unshift({ formula: lastSymbolDiceRoll.formula, total: result, valuesText: `* = mantido · ${valuesText}` });
+  const historyEntry = { formula: lastSymbolDiceRoll.formula, total: "—", valuesText: "Selecione os dados mantidos" };
+  lastSymbolDiceRoll.historyEntry = historyEntry;
+  diceHistory.unshift(historyEntry);
   if (diceHistory.length > 8) diceHistory.pop();
-  renderDiceHistory();
+  renderSymbolDiceRoll();
 }
 
 function rollBalloonDice() {
