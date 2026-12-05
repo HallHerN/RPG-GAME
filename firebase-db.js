@@ -88,7 +88,7 @@ export function saveLocalCharacter(characterData) {
     chars.push({ ...characterData, updatedAt: Date.now() });
   }
   localStorage.setItem(LOCAL_STORAGE_KEY_CHARS, JSON.stringify(chars));
-  if (characterListCallback) {
+  if (!useFirebase && characterListCallback) {
     characterListCallback(chars);
   }
 }
@@ -275,13 +275,17 @@ export function subscribeToCharacterList(callback) {
 export function subscribeToCharacter(characterId, callback) {
   characterSyncCallback = callback;
 
+  if (activeCharacterUnsubscribe) {
+    activeCharacterUnsubscribe();
+    activeCharacterUnsubscribe = null;
+  }
+
   if (!characterId) {
     callback(null);
     return;
   }
 
   if (useFirebase && db) {
-    if (activeCharacterUnsubscribe) activeCharacterUnsubscribe();
 
     const charRef = doc(db, "characters", characterId);
     activeCharacterUnsubscribe = onSnapshot(charRef, (docSnap) => {
@@ -545,7 +549,7 @@ export async function deleteCharacter(characterId) {
 
   const chars = getLocalCharacters().filter(c => c.id !== characterId);
   localStorage.setItem(LOCAL_STORAGE_KEY_CHARS, JSON.stringify(chars));
-  if (characterListCallback) {
+  if (!useFirebase && characterListCallback) {
     characterListCallback(chars);
   }
 
