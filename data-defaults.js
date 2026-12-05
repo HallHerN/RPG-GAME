@@ -53,13 +53,14 @@ export const defaultCharacter = {
 
   // Saúde (6 Severity Levels - 10 drops per level)
   saude: {
-    saudavel: 0,      // Level 6
-    escoriacao: 0,    // Level 5
-    laceracao: 0,     // Level 4
-    ferimentos: 0,    // Level 3
-    debilitacao: 0,   // Level 2
-    incapacitacao: 0  // Level 1
+    saudavel: 5,      // Pontos restantes neste nível
+    escoriacao: 5,
+    laceracao: 5,
+    ferimentos: 5,
+    debilitacao: 5,
+    incapacitacao: 5
   },
+  saudeModelo: 2,
 
   // Determinação & Assimilação (Total = 10)
   determinacaoAssimilacao: {
