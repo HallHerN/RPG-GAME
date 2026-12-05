@@ -617,6 +617,18 @@ function applyCampaignAmbience() {
   if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
 }
 
+function previewCampaignAmbience() {
+  if (!DOM.ambiencePeriod || !DOM.ambienceWeather) return;
+  campaignAmbience = {
+    period: DOM.ambiencePeriod.value,
+    weather: DOM.ambienceWeather.value
+  };
+  applyCampaignAmbience();
+  if (DOM.ambienceStatus) {
+    DOM.ambienceStatus.textContent = "Prévia local — clique em Aplicar ambientação para compartilhar com a campanha.";
+  }
+}
+
 function characterIsDead(character = currentCharacter) {
   return character?.death?.isDead === true;
 }
@@ -1119,6 +1131,8 @@ function setupEventListeners() {
   });
 
   if (DOM.ambienceSave) DOM.ambienceSave.addEventListener("click", saveCampaignAmbience);
+  if (DOM.ambiencePeriod) DOM.ambiencePeriod.addEventListener("change", previewCampaignAmbience);
+  if (DOM.ambienceWeather) DOM.ambienceWeather.addEventListener("change", previewCampaignAmbience);
 
   DOM.mestrePanelGrid.addEventListener("click", async (e) => {
     const reviveBtn = e.target.closest(".btn-revive-character");
