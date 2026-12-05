@@ -30,6 +30,13 @@ service cloud.firestore {
         && health.get("incapacitacao", 0) >= 10;
     }
 
+    function startsAlive() {
+      let death = request.resource.data.get("death", {});
+      let history = request.resource.data.get("deathHistory", []);
+      return death.get("isDead", false) == false
+        && history.size() == 0;
+    }
+
     function deathTransitionAllowed() {
       let oldDeath = resource.data.get("death", {});
       let newDeath = request.resource.data.get("death", {});
@@ -61,8 +68,12 @@ service cloud.firestore {
     match /characters/{characterId} {
       allow read: if isMaster()
         || (signedIn() && resource.data.userId == request.auth.uid);
+      // A player cannot create a character already marked as dead or
+      // seed a fabricated death/revival history.
       allow create: if isMaster()
-        || (signedIn() && request.resource.data.userId == request.auth.uid);
+        || (signedIn()
+          && request.resource.data.userId == request.auth.uid
+          && startsAlive());
       allow update: if isMaster()
         || (ownsCharacter() && deathTransitionAllowed() && deathHistoryAllowed());
       allow delete: if isMaster();
