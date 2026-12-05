@@ -2953,10 +2953,10 @@ function renderSymbolDiceRoll() {
   if (!roll || !DOM.diceResultChips) return;
   const selectedDie = roll.dice.find(die => die.kept) || null;
   const raw = selectedDie ? selectedDie.symbols : { A: 0, B: 0, C: 0 };
-  const A = Math.max(0, raw.A + roll.health.successPenalty + roll.modifiers.A);
-  const BBeforeCost = Math.max(0, raw.B + roll.modifiers.B);
-  const B = Math.max(0, BBeforeCost - roll.health.requiredB);
-  const C = Math.max(0, raw.C + roll.modifiers.C);
+  const A = selectedDie ? Math.max(0, raw.A + roll.health.successPenalty + roll.modifiers.A) : 0;
+  const BBeforeCost = selectedDie ? Math.max(0, raw.B + roll.modifiers.B) : 0;
+  const B = selectedDie ? Math.max(0, BBeforeCost - roll.health.requiredB) : 0;
+  const C = selectedDie ? Math.max(0, raw.C + roll.modifiers.C) : 0;
 
   DOM.diceResultChips.innerHTML = "";
   roll.dice.forEach((die, index) => {
