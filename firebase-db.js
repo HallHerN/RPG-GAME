@@ -379,7 +379,7 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
   const history = Array.isArray(char.deathHistory) ? char.deathHistory : [];
   const updates = {
     death: { isDead: Boolean(isDead), ...(isDead ? { diedAt: Date.now(), diedBy: user.uid } : { revivedAt: Date.now(), revivedBy: user.uid }) },
-    deathHistory: [...history, event].slice(-50), updatedAt: Date.now()
+    deathHistory: [...history, event], updatedAt: Date.now()
   };
   if (!isDead) {
     updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
