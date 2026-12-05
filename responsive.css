@@ -1024,7 +1024,7 @@ body > #dice-balloon-widget {
   bottom: max(12px, env(safe-area-inset-bottom)) !important;
   left: auto !important;
   z-index: 950 !important;
-  display: flex !important;
+  display: flex;
   flex-direction: column;
   align-items: flex-end;
   width: auto !important;
