@@ -2951,10 +2951,8 @@ function getSymbolDiceGroups() {
 function renderSymbolDiceRoll() {
   const roll = lastSymbolDiceRoll;
   if (!roll || !DOM.diceResultChips) return;
-  const keptCount = roll.dice.filter(die => die.kept).length;
-  const raw = roll.dice.filter(die => die.kept).reduce((sum, die) => ({
-    A: sum.A + die.symbols.A, B: sum.B + die.symbols.B, C: sum.C + die.symbols.C
-  }), { A: 0, B: 0, C: 0 });
+  const selectedDie = roll.dice.find(die => die.kept) || null;
+  const raw = selectedDie ? selectedDie.symbols : { A: 0, B: 0, C: 0 };
   const A = Math.max(0, raw.A + roll.health.successPenalty + roll.modifiers.A);
   const BBeforeCost = Math.max(0, raw.B + roll.modifiers.B);
   const B = Math.max(0, BBeforeCost - roll.health.requiredB);
@@ -2966,32 +2964,26 @@ function renderSymbolDiceRoll() {
     chip.type = "button";
     chip.className = `dice-res-chip symbol-die-chip ${die.kept ? "is-kept" : ""}`;
     chip.setAttribute("aria-pressed", die.kept ? "true" : "false");
-    chip.title = die.kept ? "Mantido — clique para descartar" : "Descartado — clique para manter";
+    chip.title = die.kept ? "Resultado escolhido" : "Clique para escolher este resultado";
     const badges = [
       die.symbols.A ? `🐞 ${die.symbols.A}` : "",
       die.symbols.B ? `🫎 ${die.symbols.B}` : "",
       die.symbols.C ? `🦉 ${die.symbols.C}` : ""
     ].filter(Boolean).join(" ");
-    chip.innerHTML = `<span class="res-die-type">d${die.sides}</span><span class="res-die-val">${die.face}</span><span class="res-die-symbols">${badges || "—"}</span><span class="symbol-keep-state">${die.kept ? "Mantido" : "Descartado"}</span>`;
+    chip.innerHTML = `<span class="res-die-type">d${die.sides}</span><span class="res-die-val">${die.face}</span><span class="res-die-symbols">${badges || "—"}</span><span class="symbol-keep-state">${die.kept ? "Escolhido" : "Escolher resultado"}</span>`;
     chip.addEventListener("click", () => {
-      if (die.kept) {
-        die.kept = false;
-      } else {
-        if (keptCount >= roll.keepCount) {
-          if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = `Você pode manter até ${roll.keepCount} dado(s). Descarte um antes de escolher outro.`;
-          return;
-        }
-        die.kept = true;
-      }
+      if (die.kept) return;
+      roll.dice.forEach(result => { result.kept = false; });
+      die.kept = true;
       renderSymbolDiceRoll();
     });
     DOM.diceResultChips.appendChild(chip);
   });
 
   if (DOM.diceResultBox) DOM.diceResultBox.style.display = "flex";
-  if (DOM.diceResultFormula) DOM.diceResultFormula.textContent = roll.formula + ` · mantém ${roll.keepCount}`;
-  if (DOM.diceResultTotal) DOM.diceResultTotal.textContent = `${A}A · ${B}B · ${C}C`;
-  if (DOM.diceResultSub) DOM.diceResultSub.textContent = `${keptCount}/${roll.keepCount} dados mantidos · escolha clicando nos dados`;
+  if (DOM.diceResultFormula) DOM.diceResultFormula.textContent = roll.formula + " · escolha 1 resultado";
+  if (DOM.diceResultTotal) DOM.diceResultTotal.textContent = selectedDie ? `d${selectedDie.sides} · ${selectedDie.face}` : "Escolha";
+  if (DOM.diceResultSub) DOM.diceResultSub.textContent = selectedDie ? "Símbolos do único dado escolhido; nenhum dado é somado." : "Escolha um dos resultados rolados.";
   if (DOM.diceSymbolTotals) DOM.diceSymbolTotals.hidden = false;
   if (DOM.diceSymbolTotalA) DOM.diceSymbolTotalA.textContent = A;
   if (DOM.diceSymbolTotalB) DOM.diceSymbolTotalB.textContent = B;
@@ -3010,9 +3002,8 @@ function renderSymbolDiceRoll() {
   }
   if (roll.historyEntry) {
     const keptDice = roll.dice.filter(die => die.kept);
-    roll.historyEntry.total = `${A}A · ${B}B · ${C}C`;
-    roll.historyEntry.valuesText = `${keptDice.length}/${roll.keepCount} mantidos · ` +
-      roll.dice.map(die => `${die.face}${die.kept ? "*" : ""}`).join(", ");
+    roll.historyEntry.total = selectedDie ? `${A}A · ${B}B · ${C}C` : "—";
+    roll.historyEntry.valuesText = roll.dice.map(die => `${die.sides}:${die.face}${die.kept ? " ✓" : ""}`).join(", ");
     renderDiceHistory();
   }
 }
@@ -3033,7 +3024,7 @@ function rollAssimilationActionDice() {
     }
   });
   if (!dice.length) return;
-  const keepCount = Math.max(1, Math.min(4, dice.length, clampInt(DOM.diceKeepCount?.value, 1, 4, 1)));
+  const keepCount = 1;
   // O jogador escolhe os dados mantidos após ver todos os resultados.
   const health = getActionHealthRule();
   const modifiers = {
@@ -3050,8 +3041,8 @@ function rollAssimilationActionDice() {
     void DOM.diceResultBox.offsetWidth;
     DOM.diceResultBox.classList.add("is-rolling");
   }
-  if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Clique nos dados para escolher quais manter. Selecione de 1 a " + keepCount + ".";
-  const historyEntry = { formula: lastSymbolDiceRoll.formula, total: "—", valuesText: "Selecione os dados mantidos" };
+  if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Escolha um dos resultados. A tabela converte somente esse dado em A, B e C.";
+  const historyEntry = { formula: lastSymbolDiceRoll.formula, total: "—", valuesText: "Escolha 1 resultado entre os dados rolados" };
   lastSymbolDiceRoll.historyEntry = historyEntry;
   diceHistory.unshift(historyEntry);
   if (diceHistory.length > 8) diceHistory.pop();
