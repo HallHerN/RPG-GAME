@@ -10,7 +10,7 @@ import {
 } from "./firebase-db.js";
 import { defaultCharacter } from "./data-defaults.js";
 import {
-  rollTesteAssimilacao, calculateTotalPressao, MUTACOES_CATALOG,
+  rollTesteAssimilacao, calculateTotalPressao, MUTACOES_CATALOG, D10_FACES, D12_FACES,
   getMutationById, filterMutacoes
 } from "./mutacoes-data.js";
 
@@ -29,6 +29,8 @@ let currentMutFilterCat = "";
 let pendingPhotoDataUrl = null;
 let selectedDieSides = 12;
 let isCustomDieSides = false;
+let symbolDiceMode = false;
+let lastSymbolDiceRoll = null;
 let dicePool = [];
 let diceHistory = [];
 let campaignAmbience = { period: "dia", weather: "chuva", mode: "normal" };
@@ -261,6 +263,17 @@ const DOM = {
   diceResultSub: document.getElementById("dice-result-sub"),
   diceResultTotal: document.getElementById("dice-result-total"),
   diceResultChips: document.getElementById("dice-result-chips"),
+  diceSymbolMode: document.getElementById("dice-symbol-mode"),
+  diceSymbolModeHelp: document.getElementById("dice-symbol-mode-help"),
+  diceKeepCount: document.getElementById("dice-keep-count"),
+  diceSymbolModA: document.getElementById("dice-symbol-mod-a"),
+  diceSymbolModB: document.getElementById("dice-symbol-mod-b"),
+  diceSymbolModC: document.getElementById("dice-symbol-mod-c"),
+  diceSymbolTotals: document.getElementById("dice-symbol-totals"),
+  diceSymbolTotalA: document.getElementById("dice-symbol-total-a"),
+  diceSymbolTotalB: document.getElementById("dice-symbol-total-b"),
+  diceSymbolTotalC: document.getElementById("dice-symbol-total-c"),
+  diceSymbolHealthNote: document.getElementById("dice-symbol-health-note"),
   diceHistorySection: document.getElementById("dice-history-section"),
   diceHistoryList: document.getElementById("dice-history-list"),
   btnClearDiceHistory: document.getElementById("btn-clear-dice-history")
@@ -297,10 +310,10 @@ const PRATICAS_CONFIG = [
 const SAUDE_LEVELS_CONFIG = [
   { key: "saudavel", level: 6, title: "Saudável", subtext: "Ativa a Recuperação após cada repouso completo" },
   { key: "escoriacao", level: 5, title: "Escoriação", subtext: "" },
-  { key: "laceracao", level: 4, title: "Laceração", subtext: "Ativa a Recuperação após uma semana" },
-  { key: "ferimentos", level: 3, title: "Ferimentos", subtext: "Menos 1 em todos os testes" },
-  { key: "debilitacao", level: 2, title: "Debilitação", subtext: "Dano dessa gravidade não regenera naturally. Necessita tratamento médico. Incapaz de agir mas mantém consciência. Menos 2 nos testes." },
-  { key: "incapacitacao", level: 1, title: "Incapacitação", subtext: "Inconsciente. Qualquer ação com teste exige auxílio para ativar." }
+  { key: "laceracao", level: 4, title: "Laceração", subtext: "−1 Sucesso em todos os testes · Recuperação semanal" },
+  { key: "ferimentos", level: 3, title: "Ferimentos", subtext: "−1 Sucesso em todos os testes · Recuperação semanal" },
+  { key: "debilitacao", level: 2, title: "Debilitado", subtext: "−2 Sucessos em todos os testes · requer tratamento médico" },
+  { key: "incapacitacao", level: 1, title: "Incapacitação", subtext: "Inconsciente · precisa investir 2 Adaptações para agir e de tratamento médico para se recuperar" }
 ];
 
 // Desktop navbar auto-hide. On touch/mobile devices keep the header in
@@ -2873,7 +2886,154 @@ function renderDiceHistory() {
   });
 }
 
+function getActionHealthRule() {
+  const health = currentCharacter?.saude || {};
+  if (Number(health.incapacitacao) > 0) {
+    return { successPenalty: 0, requiredB: 2, label: "Incapacitação: é preciso investir 2 Adaptações para agir." };
+  }
+  if (Number(health.debilitacao) > 0) {
+    return { successPenalty: -2, requiredB: 0, label: "Debilitação: −2 Sucessos." };
+  }
+  if (Number(health.ferimentos) > 0 || Number(health.laceracao) > 0) {
+    const level = Number(health.ferimentos) > 0 ? "Ferimentos" : "Laceração";
+    return { successPenalty: -1, requiredB: 0, label: `${level}: −1 Sucesso.` };
+  }
+  return { successPenalty: 0, requiredB: 0, label: "Sem penalidade de Saúde." };
+}
+
+function getSymbolFace(sides, face) {
+  if (sides === 6) {
+    if (face === 3 || face === 4) return { A: 0, B: 0, C: 1 };
+    if (face === 5) return { A: 0, B: 1, C: 1 };
+    if (face === 6) return { A: 1, B: 0, C: 0 };
+    return { A: 0, B: 0, C: 0 };
+  }
+  const table = sides === 10 ? D10_FACES : D12_FACES;
+  const result = table[face];
+  return result ? { A: result.a || 0, B: result.b || 0, C: result.c || 0 } : { A: 0, B: 0, C: 0 };
+}
+
+function getSymbolDiceGroups() {
+  return (dicePool.length ? dicePool : [{ sides: getEffectiveDieSides(), count: getEffectiveDiceQty() }])
+    .map(group => ({ sides: Number(group.sides), count: Number(group.count) }));
+}
+
+function renderSymbolDiceRoll() {
+  const roll = lastSymbolDiceRoll;
+  if (!roll || !DOM.diceResultChips) return;
+  const keptCount = roll.dice.filter(die => die.kept).length;
+  const raw = roll.dice.filter(die => die.kept).reduce((sum, die) => ({
+    A: sum.A + die.symbols.A, B: sum.B + die.symbols.B, C: sum.C + die.symbols.C
+  }), { A: 0, B: 0, C: 0 });
+  const A = Math.max(0, raw.A + roll.health.successPenalty + roll.modifiers.A);
+  const BBeforeCost = Math.max(0, raw.B + roll.modifiers.B);
+  const B = Math.max(0, BBeforeCost - roll.health.requiredB);
+  const C = Math.max(0, raw.C + roll.modifiers.C);
+
+  DOM.diceResultChips.innerHTML = "";
+  roll.dice.forEach((die, index) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `dice-res-chip symbol-die-chip ${die.kept ? "is-kept" : ""}`;
+    chip.setAttribute("aria-pressed", die.kept ? "true" : "false");
+    chip.title = die.kept ? "Mantido — clique para descartar" : "Descartado — clique para manter";
+    const badges = [
+      die.symbols.A ? `🐞 ${die.symbols.A}` : "",
+      die.symbols.B ? `🫎 ${die.symbols.B}` : "",
+      die.symbols.C ? `🦉 ${die.symbols.C}` : ""
+    ].filter(Boolean).join(" ");
+    chip.innerHTML = `<span class="res-die-type">d${die.sides}</span><span class="res-die-val">${die.face}</span><span class="res-die-symbols">${badges || "—"}</span><span class="symbol-keep-state">${die.kept ? "Mantido" : "Descartado"}</span>`;
+    chip.addEventListener("click", () => {
+      if (die.kept) {
+        if (keptCount <= 1) return;
+        die.kept = false;
+      } else {
+        if (keptCount >= roll.keepCount) {
+          if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = `Você pode manter até ${roll.keepCount} dado(s). Descarte um antes de escolher outro.`;
+          return;
+        }
+        die.kept = true;
+      }
+      renderSymbolDiceRoll();
+    });
+    DOM.diceResultChips.appendChild(chip);
+  });
+
+  if (DOM.diceResultBox) DOM.diceResultBox.style.display = "flex";
+  if (DOM.diceResultFormula) DOM.diceResultFormula.textContent = roll.formula + ` · mantém ${roll.keepCount}`;
+  if (DOM.diceResultTotal) DOM.diceResultTotal.textContent = `${A}A · ${B}B · ${C}C`;
+  if (DOM.diceResultSub) DOM.diceResultSub.textContent = `${keptCount}/${roll.keepCount} dados mantidos · escolha clicando nos dados`;
+  if (DOM.diceSymbolTotals) DOM.diceSymbolTotals.hidden = false;
+  if (DOM.diceSymbolTotalA) DOM.diceSymbolTotalA.textContent = A;
+  if (DOM.diceSymbolTotalB) DOM.diceSymbolTotalB.textContent = B;
+  if (DOM.diceSymbolTotalC) DOM.diceSymbolTotalC.textContent = C;
+  if (DOM.diceSymbolHealthNote) {
+    const notes = [roll.health.label];
+    if (roll.modifiers.A || roll.modifiers.B || roll.modifiers.C) {
+      notes.push(`Ajustes de mutações: A ${roll.modifiers.A >= 0 ? "+" : ""}${roll.modifiers.A}, B ${roll.modifiers.B >= 0 ? "+" : ""}${roll.modifiers.B}, C ${roll.modifiers.C >= 0 ? "+" : ""}${roll.modifiers.C}.`);
+    }
+    if (roll.health.requiredB) {
+      notes.push(BBeforeCost >= roll.health.requiredB
+        ? "O custo de 2 B da Incapacitação foi pago."
+        : `Faltam ${roll.health.requiredB - BBeforeCost} B para conseguir agir.`);
+    }
+    DOM.diceSymbolHealthNote.textContent = notes.join(" ");
+  }
+}
+
+function rollAssimilationActionDice() {
+  const groups = getSymbolDiceGroups();
+  const valid = groups.length > 0 && groups.every(group => [6, 10, 12].includes(group.sides));
+  if (!valid) {
+    if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "O modo simbólico aceita apenas d6, d10 e d12. Remova os outros dados da combinação ou escolha um deles.";
+    return;
+  }
+
+  const dice = [];
+  groups.forEach(group => {
+    for (let i = 0; i < group.count; i++) {
+      const face = getSecureRandomDie(group.sides);
+      dice.push({ sides: group.sides, face, symbols: getSymbolFace(group.sides, face), kept: false });
+    }
+  });
+  if (!dice.length) return;
+  const keepCount = Math.max(1, Math.min(4, dice.length, clampInt(DOM.diceKeepCount?.value, 1, 4, 1)));
+  // Pré-seleciona dados de melhor resultado simbólico para que o primeiro resultado já seja utilizável.
+  const ranked = [...dice].sort((left, right) =>
+    (right.symbols.A * 100 + right.symbols.B * 10 - right.symbols.C) -
+    (left.symbols.A * 100 + left.symbols.B * 10 - left.symbols.C)
+  );
+  ranked.slice(0, keepCount).forEach(die => { die.kept = true; });
+  const health = getActionHealthRule();
+  const modifiers = {
+    A: clampInt(DOM.diceSymbolModA?.value, -20, 20, 0),
+    B: clampInt(DOM.diceSymbolModB?.value, -20, 20, 0),
+    C: clampInt(DOM.diceSymbolModC?.value, -20, 20, 0)
+  };
+  lastSymbolDiceRoll = {
+    dice, keepCount, health, modifiers,
+    formula: groups.map(group => `${group.count}d${group.sides}`).join(" + ")
+  };
+  if (DOM.diceResultBox) {
+    DOM.diceResultBox.classList.remove("is-rolling");
+    void DOM.diceResultBox.offsetWidth;
+    DOM.diceResultBox.classList.add("is-rolling");
+  }
+  if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Clique nos dados para mudar quais ficam mantidos. O padrão permite manter de 1 a 4.";
+  renderSymbolDiceRoll();
+  const kept = dice.filter(die => die.kept);
+  const result = kept.reduce((sum, die) => sum + die.face, 0);
+  const valuesText = dice.map(die => `${die.face}${die.kept ? "*" : ""}`).join(", ");
+  diceHistory.unshift({ formula: lastSymbolDiceRoll.formula, total: result, valuesText: `* = mantido · ${valuesText}` });
+  if (diceHistory.length > 8) diceHistory.pop();
+  renderDiceHistory();
+}
+
 function rollBalloonDice() {
+  if (symbolDiceMode) {
+    rollAssimilationActionDice();
+    return;
+  }
   const mod = getEffectiveDiceMod();
   const groups = dicePool.length > 0
     ? dicePool.map(g => ({ ...g }))
@@ -3095,6 +3255,27 @@ function setupDiceBalloonListeners() {
     DOM.btnClearDiceHistory.addEventListener("click", () => {
       diceHistory = [];
       renderDiceHistory();
+    });
+  }
+
+  if (DOM.diceSymbolMode) {
+    DOM.diceSymbolMode.addEventListener("change", () => {
+      symbolDiceMode = DOM.diceSymbolMode.checked;
+      if (DOM.diceSymbolTotals) DOM.diceSymbolTotals.hidden = !symbolDiceMode;
+      if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = symbolDiceMode
+        ? "Rolagem por símbolos ativa. Use somente d6, d10 e d12."
+        : "Converte d6, d10 e d12 em 🐞 Sucessos, 🫎 Adaptações e 🦉 Pressões.";
+      updateDiceRollButtonLabel();
+    });
+  }
+  if (DOM.diceKeepCount) {
+    DOM.diceKeepCount.addEventListener("input", () => {
+      DOM.diceKeepCount.value = String(clampInt(DOM.diceKeepCount.value, 1, 4, 1));
+    });
+  }
+  [DOM.diceSymbolModA, DOM.diceSymbolModB, DOM.diceSymbolModC].forEach(input => {
+    if (input) input.addEventListener("change", () => {
+      input.value = String(clampInt(input.value, -20, 20, 0));
     });
   }
 
