@@ -632,13 +632,14 @@ function updateDeathOverlay() {
 }
 
 function checkAndMarkDeath() {
-  if (!currentCharacter || characterIsDead()) return;
+  if (!currentCharacter || characterIsDead()) return false;
   const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
   if (keys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10)) {
     currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
     updateDeathOverlay();
-    saveCharacterChanges();
+    return true;
   }
+  return false;
 }
 
 async function saveCampaignAmbience() {
@@ -697,7 +698,7 @@ function renderAll() {
   renderConhecimentos();
   renderPraticas();
   renderSaude();
-  checkAndMarkDeath();
+  if (checkAndMarkDeath()) saveCharacterChanges();
   renderDeterminacaoAssimilacao();
   renderSheetPressureBadge();
   if (DOM.assimilacoesModal && DOM.assimilacoesModal.classList.contains("active")) {
