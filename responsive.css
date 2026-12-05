@@ -647,8 +647,9 @@ body {
 }
 
 .dice-balloon-body {
+  flex: 1 1 auto;
   min-height: 0;
-  max-height: inherit;
+  max-height: none;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
