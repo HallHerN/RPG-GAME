@@ -616,7 +616,7 @@ function renderMestrePanel() {
     const determinacao = typeof char.determinacaoAssimilacao?.determinacao === "number" ? char.determinacaoAssimilacao.determinacao : 5;
     const assimilacao = 10 - determinacao;
     const pressaoStatus = calculateTotalPressao(char);
-    const isDead = char.death?.isDead === true;
+    const isDead = characterIsDead(char);
 
     card.innerHTML = `
       <div class="mestre-card-thumb">
@@ -691,8 +691,15 @@ function previewCampaignAmbience() {
   }
 }
 
+function hasReachedDeathCondition(character = currentCharacter) {
+  const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+  const noHealth = healthKeys.every(key => Number(character?.saude?.[key] || 0) <= 0);
+  const assimilationComplete = Number(character?.determinacaoAssimilacao?.assimilacao || 0) >= 10;
+  return noHealth || assimilationComplete;
+}
+
 function characterIsDead(character = currentCharacter) {
-  return character?.death?.isDead === true;
+  return character?.death?.isDead === true || hasReachedDeathCondition(character);
 }
 
 function updateDeathOverlay() {
@@ -706,11 +713,8 @@ function updateDeathOverlay() {
 }
 
 function checkAndMarkDeath() {
-  if (!currentCharacter || characterIsDead()) return false;
-  const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-  const noHealthRemaining = keys.every(key => Number(currentCharacter.saude?.[key] || 0) <= 0);
-  const assimilationComplete = Number(currentCharacter.determinacaoAssimilacao?.assimilacao || 0) >= 10;
-  if (noHealthRemaining || assimilationComplete) {
+  if (!currentCharacter || currentCharacter.death?.isDead || !hasReachedDeathCondition(currentCharacter)) return false;
+  {
     currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
     updateDeathOverlay();
     return true;
