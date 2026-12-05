@@ -279,20 +279,49 @@ const SAUDE_LEVELS_CONFIG = [
   { key: "incapacitacao", level: 1, title: "Incapacitação", subtext: "Inconsciente. Qualquer ação com teste exige auxílio para ativar." }
 ];
 
-// Hide/show top navbar on scroll
-let lastScrollY = 0;
+// Desktop navbar auto-hide. On touch/mobile devices keep the header in
+// normal flow so it cannot compete with the browser's native scroll gesture.
+let lastScrollY = window.scrollY;
+let scrollFramePending = false;
+let navbarHidden = false;
 const topNavbar = document.querySelector('.top-navbar');
-window.addEventListener('scroll', () => {
-  const currentY = window.scrollY;
+const mobileViewportQuery = window.matchMedia('(max-width: 768px)');
+
+function updateNavbarForScroll() {
+  scrollFramePending = false;
   if (!topNavbar) return;
-  if (currentY > lastScrollY && currentY > 100) {
-    // scrolling down
-    topNavbar.classList.add('hidden');
-  } else {
-    // scrolling up
-    topNavbar.classList.remove('hidden');
+
+  const currentY = window.scrollY;
+  if (mobileViewportQuery.matches) {
+    if (navbarHidden) topNavbar.classList.remove('hidden');
+    navbarHidden = false;
+    lastScrollY = currentY;
+    return;
   }
+
+  const delta = currentY - lastScrollY;
+  if (currentY < 80 || delta < -8) {
+    if (navbarHidden) topNavbar.classList.remove('hidden');
+    navbarHidden = false;
+  } else if (currentY > 120 && delta > 8) {
+    if (!navbarHidden) topNavbar.classList.add('hidden');
+    navbarHidden = true;
+  }
+
   lastScrollY = currentY;
+}
+
+window.addEventListener('scroll', () => {
+  if (scrollFramePending) return;
+  scrollFramePending = true;
+  window.requestAnimationFrame(updateNavbarForScroll);
+}, { passive: true });
+
+mobileViewportQuery.addEventListener?.('change', () => {
+  if (!topNavbar) return;
+  topNavbar.classList.remove('hidden');
+  navbarHidden = false;
+  lastScrollY = window.scrollY;
 });
 
 
@@ -2699,17 +2728,10 @@ function setDiceBalloonOpen(open) {
 function setupDiceBalloonListeners() {
   if (!DOM.diceBalloonWidget || !DOM.btnToggleDiceBalloon) return;
 
-  // Keep floating UI in its own viewport layer instead of making it a flex
-  // child of body or a descendant of the transformed character sheet.
-  let floatingLayer = document.getElementById("floating-ui-root");
-  if (!floatingLayer) {
-    floatingLayer = document.createElement("div");
-    floatingLayer.id = "floating-ui-root";
-    floatingLayer.setAttribute("aria-label", "Controles flutuantes");
-    document.body.appendChild(floatingLayer);
-  }
-  if (DOM.diceBalloonWidget.parentElement !== floatingLayer) {
-    floatingLayer.appendChild(DOM.diceBalloonWidget);
+  // A fixed element is already removed from flex flow. Append it directly
+  // to body: a fixed-inside-fixed wrapper breaks viewport anchoring on Android.
+  if (DOM.diceBalloonWidget.parentElement !== document.body) {
+    document.body.appendChild(DOM.diceBalloonWidget);
   }
 
   DOM.btnToggleDiceBalloon.addEventListener("click", (e) => {
