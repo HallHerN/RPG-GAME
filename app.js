@@ -2832,7 +2832,7 @@ function updateDiceRollButtonLabel() {
   const groups = dicePool.length > 0
     ? dicePool
     : [{ sides: getEffectiveDieSides(), count: getEffectiveDiceQty() }];
-  DOM.diceRollBtnLabel.textContent = `Rolar ${formatDiceFormula(groups, mod)}`;
+  DOM.diceRollBtnLabel.textContent = `Rolar ${formatDiceFormula(groups, mod)}${symbolDiceMode ? " (símbolos)" : ""}`;
 }
 
 function renderDicePool() {
@@ -2945,7 +2945,6 @@ function renderSymbolDiceRoll() {
     chip.innerHTML = `<span class="res-die-type">d${die.sides}</span><span class="res-die-val">${die.face}</span><span class="res-die-symbols">${badges || "—"}</span><span class="symbol-keep-state">${die.kept ? "Mantido" : "Descartado"}</span>`;
     chip.addEventListener("click", () => {
       if (die.kept) {
-        if (keptCount <= 1) return;
         die.kept = false;
       } else {
         if (keptCount >= roll.keepCount) {
@@ -2998,12 +2997,7 @@ function rollAssimilationActionDice() {
   });
   if (!dice.length) return;
   const keepCount = Math.max(1, Math.min(4, dice.length, clampInt(DOM.diceKeepCount?.value, 1, 4, 1)));
-  // Pré-seleciona dados de melhor resultado simbólico para que o primeiro resultado já seja utilizável.
-  const ranked = [...dice].sort((left, right) =>
-    (right.symbols.A * 100 + right.symbols.B * 10 - right.symbols.C) -
-    (left.symbols.A * 100 + left.symbols.B * 10 - left.symbols.C)
-  );
-  ranked.slice(0, keepCount).forEach(die => { die.kept = true; });
+  // O jogador escolhe os dados mantidos após ver todos os resultados.
   const health = getActionHealthRule();
   const modifiers = {
     A: clampInt(DOM.diceSymbolModA?.value, -20, 20, 0),
@@ -3019,10 +3013,8 @@ function rollAssimilationActionDice() {
     void DOM.diceResultBox.offsetWidth;
     DOM.diceResultBox.classList.add("is-rolling");
   }
-  if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Clique nos dados para mudar quais ficam mantidos. O padrão permite manter de 1 a 4.";
+  if (DOM.diceSymbolModeHelp) DOM.diceSymbolModeHelp.textContent = "Clique nos dados para escolher quais manter. Selecione de 1 a " + keepCount + ".";
   renderSymbolDiceRoll();
-  const kept = dice.filter(die => die.kept);
-  const result = kept.reduce((sum, die) => sum + die.face, 0);
   const valuesText = dice.map(die => `${die.face}${die.kept ? "*" : ""}`).join(", ");
   diceHistory.unshift({ formula: lastSymbolDiceRoll.formula, total: result, valuesText: `* = mantido · ${valuesText}` });
   if (diceHistory.length > 8) diceHistory.pop();
@@ -3277,7 +3269,7 @@ function setupDiceBalloonListeners() {
     if (input) input.addEventListener("change", () => {
       input.value = String(clampInt(input.value, -20, 20, 0));
     });
-  }
+  });
 
   updateDiceRollButtonLabel();
 }
