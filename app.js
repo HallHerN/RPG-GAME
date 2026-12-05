@@ -29,7 +29,7 @@ let currentMutFilterCat = "";
 let pendingPhotoDataUrl = null;
 let selectedDieSides = 12;
 let isCustomDieSides = false;
-let symbolDiceMode = false;
+let symbolDiceMode = true;
 let lastSymbolDiceRoll = null;
 let dicePool = [];
 let diceHistory = [];
@@ -265,6 +265,7 @@ const DOM = {
   diceResultChips: document.getElementById("dice-result-chips"),
   diceSymbolMode: document.getElementById("dice-symbol-mode"),
   diceSymbolModeHelp: document.getElementById("dice-symbol-mode-help"),
+  diceSymbolHealthPreview: document.getElementById("dice-symbol-health-preview"),
   diceKeepCount: document.getElementById("dice-keep-count"),
   diceSymbolModA: document.getElementById("dice-symbol-mod-a"),
   diceSymbolModB: document.getElementById("dice-symbol-mod-b"),
@@ -916,6 +917,7 @@ function renderSaude() {
 
   DOM.saudeLevelsStack.innerHTML = "";
   const saudeData = currentCharacter.saude || {};
+  renderActionHealthHint();
 
   SAUDE_LEVELS_CONFIG.forEach(({ key, level, title, subtext }) => {
     const activeDrops = saudeData[key] || 0;
@@ -2901,6 +2903,14 @@ function getActionHealthRule() {
   return { successPenalty: 0, requiredB: 0, label: "Sem penalidade de Saúde." };
 }
 
+function renderActionHealthHint() {
+  const rule = getActionHealthRule();
+  if (DOM.diceSymbolHealthPreview) {
+    DOM.diceSymbolHealthPreview.textContent = `Saúde aplicada nesta rolagem: ${rule.label}`;
+    DOM.diceSymbolHealthPreview.classList.toggle("has-health-penalty", rule.successPenalty < 0 || rule.requiredB > 0);
+  }
+}
+
 function getSymbolFace(sides, face) {
   if (sides === 6) {
     if (face === 3 || face === 4) return { A: 0, B: 0, C: 1 };
@@ -3111,6 +3121,7 @@ function setDiceBalloonOpen(open) {
 
 function setupDiceBalloonListeners() {
   if (!DOM.diceBalloonWidget || !DOM.btnToggleDiceBalloon) return;
+  renderActionHealthHint();
 
   // A fixed element is already removed from flex flow. Append it directly
   // to body: a fixed-inside-fixed wrapper breaks viewport anchoring on Android.
