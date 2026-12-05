@@ -352,9 +352,11 @@ function showScreen(screenName) {
     }
   }
 
+  document.body.classList.toggle("login-screen-active", screenName === "login");
   if (DOM.loginScreen) DOM.loginScreen.style.display = screenName === "login" ? "flex" : "none";
   if (DOM.creationScreen) DOM.creationScreen.style.display = screenName === "create-char" ? "flex" : "none";
   if (DOM.appScreen) DOM.appScreen.style.display = screenName === "app" ? "block" : "none";
+  applyCampaignAmbience();
   // The dice widget is portaled to body, so mirror the active screen explicitly.
   if (DOM.diceBalloonWidget) DOM.diceBalloonWidget.style.display = screenName === "app" ? "flex" : "none";
   if (screenName !== "app") setDiceBalloonOpen(false);
@@ -630,6 +632,13 @@ function renderMestrePanel() {
 }
 
 function applyCampaignAmbience() {
+  if (document.body.classList.contains("login-screen-active")) {
+    delete document.body.dataset.period;
+    delete document.body.dataset.weather;
+    delete document.body.dataset.ambienceEffects;
+    return;
+  }
+
   document.body.dataset.period = campaignAmbience.period || "dia";
   document.body.dataset.weather = campaignAmbience.weather || "chuva";
   document.body.dataset.ambienceEffects = ambienceEffectsEnabled ? "on" : "off";
