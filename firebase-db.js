@@ -424,19 +424,31 @@ export async function updateCharacterData(characterData) {
       const existingSnap = await getDoc(charRef);
       const existing = existingSnap.exists() ? existingSnap.data() : {};
       const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-      const allTracksFull = healthKeys.every(key => Number(characterData.saude?.[key] || 0) >= 10);
+      const allBloodLost = healthKeys.every(key => Number(characterData.saude?.[key] || 0) >= 10);
+      const determination = Number(characterData.determinacaoAssimilacao?.determinacao ?? 5);
+      const assimilation = Number(characterData.determinacaoAssimilacao?.assimilacao ?? (10 - determination));
+      const assimilationComplete = assimilation >= 10;
+      const deathCause = assimilationComplete ? "assimilacao" : "sangue";
+      const mustDie = allBloodLost || assimilationComplete;
       const wasDead = existing.death?.isDead === true;
       const nextData = { ...characterData };
 
-      // Death state and history are authoritative in Firestore. Never allow a
-      // stale local snapshot (for example, from before a GM revival) to
-      // reintroduce an old death flag or overwrite the audit history.
+      // O Firestore mantém a morte e o histórico como fonte de verdade.
+      // Após uma revivificação, os mesmos limites voltam a valer normalmente.
       if (wasDead) {
         nextData.death = existing.death;
         if (Array.isArray(existing.deathHistory)) nextData.deathHistory = existing.deathHistory;
-      } else if (allTracksFull) {
-        nextData.death = { isDead: true, diedAt: Date.now(), diedBy: auth?.currentUser?.uid || null };
-        nextData.deathHistory = [...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []), { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null }];
+      } else if (mustDie) {
+        nextData.death = {
+          isDead: true,
+          diedAt: Date.now(),
+          diedBy: auth?.currentUser?.uid || null,
+          cause: deathCause
+        };
+        nextData.deathHistory = [
+          ...(Array.isArray(existing.deathHistory) ? existing.deathHistory : []),
+          { type: "death", at: Date.now(), by: auth?.currentUser?.uid || null, cause: deathCause }
+        ];
       } else {
         if (Object.prototype.hasOwnProperty.call(existing, "death")) nextData.death = existing.death;
         else delete nextData.death;
