@@ -425,6 +425,7 @@ export async function updateCharacterData(characterData) {
       const existing = existingSnap.exists() ? existingSnap.data() : {};
       const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
       const allBloodLost = healthKeys.every(key => Number(characterData.saude?.[key] ?? 10) <= 0);
+      const allHealthFull = healthKeys.every(key => Number(characterData.saude?.[key] ?? 10) >= 10);
       const determination = Number(characterData.determinacaoAssimilacao?.determinacao ?? 5);
       const assimilation = Number(characterData.determinacaoAssimilacao?.assimilacao ?? (10 - determination));
       const assimilationComplete = assimilation >= 10;
@@ -435,7 +436,21 @@ export async function updateCharacterData(characterData) {
 
       // O Firestore mantém a morte e o histórico como fonte de verdade.
       // Após uma revivificação, os mesmos limites voltam a valer normalmente.
-      if (wasDead) {
+      const isLegacyFalseDeath = wasDead
+        && existing.death?.cause === "sangue"
+        && allHealthFull
+        && !assimilationComplete;
+
+      if (isLegacyFalseDeath) {
+        // Remove o falso positivo que confundiu 10 gotas restantes com sangue esgotado.
+        nextData.death = { isDead: false, correctedAt: Date.now(), correctionReason: "false-positive-full-health" };
+        if (Array.isArray(existing.deathHistory)) {
+          nextData.deathHistory = [
+            ...existing.deathHistory,
+            { type: "death-correction", at: Date.now(), reason: "false-positive-full-health" }
+          ];
+        }
+      } else if (wasDead) {
         nextData.death = existing.death;
         if (Array.isArray(existing.deathHistory)) nextData.deathHistory = existing.deathHistory;
       } else if (mustDie) {
@@ -500,13 +515,21 @@ export async function updateUserCharacterId(userId, characterId) {
 // Create new character
 export async function createNewCharacter(name, userId, details = {}) {
   const newId = "char_" + Date.now();
+  // Deep clone prevents one character's nested values from leaking into
+  // another newly-created character.
+  const characterDefaults = JSON.parse(JSON.stringify(defaultCharacter));
   const newChar = {
-    ...defaultCharacter,
+    ...characterDefaults,
     id: newId,
     userId: userId || "user_" + Date.now(),
     userName: name,
+    saude: { ...characterDefaults.saude },
+    saudeModelo: 3,
+    determinacaoAssimilacao: { ...characterDefaults.determinacaoAssimilacao },
+    death: { isDead: false },
+    deathHistory: [],
     header: {
-      ...defaultCharacter.header,
+      ...characterDefaults.header,
       characterName: name,
       ocupacao: details.ocupacao || defaultCharacter.header.ocupacao,
       eventoMarcante: details.eventoMarcante || defaultCharacter.header.eventoMarcante,
