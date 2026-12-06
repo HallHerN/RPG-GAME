@@ -617,7 +617,7 @@ function renderMestrePanel() {
     const assimilacao = 10 - determinacao;
     const pressaoStatus = calculateTotalPressao(char);
     const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-    const allBloodLost = healthKeys.every(key => Number(char.saude?.[key] || 0) >= 10);
+    const allBloodLost = healthKeys.every(key => Number(char.saude?.[key] ?? 10) <= 0);
     const charDetermination = Number(char.determinacaoAssimilacao?.determinacao ?? 5);
     const charAssimilation = Number(char.determinacaoAssimilacao?.assimilacao ?? (10 - charDetermination));
     // O painel também calcula a condição para fichas antigas que ainda não
