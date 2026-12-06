@@ -712,15 +712,25 @@ function updateDeathOverlay() {
 }
 
 function checkAndMarkDeath() {
-  if (!currentCharacter || characterIsDead()) return false;
+  if (!currentCharacter) return false;
 
   const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-  // Os marcadores de Saúde representam dano acumulado: todos os trilhos
-  // preenchidos (10) significam que o personagem perdeu todo o sangue.
-  const allBloodLost = healthKeys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10);
+  // Cada trilho começa com 10 gotas restantes. A hierarquia vai de Saudável
+  // (nível 6) até Incapacitação (nível 1); só morre por sangue quando TODOS
+  // os seis trilhos chegam a zero.
+  const allBloodLost = healthKeys.every(key => Number(currentCharacter.saude?.[key] ?? 10) <= 0);
   const determination = Number(currentCharacter.determinacaoAssimilacao?.determinacao ?? 5);
   const assimilation = Number(currentCharacter.determinacaoAssimilacao?.assimilacao ?? (10 - determination));
   const assimilationComplete = assimilation >= 10;
+
+  // Corrige fichas novas marcadas incorretamente pela versão que confundia
+  // 10 gotas restantes (vida cheia) com perda total de sangue.
+  if (characterIsDead() && currentCharacter.death?.cause === "sangue" && !allBloodLost && !assimilationComplete) {
+    currentCharacter.death = { isDead: false, correctedAt: Date.now(), correctionReason: "false-positive-full-health" };
+    updateDeathOverlay();
+    return true;
+  }
+  if (characterIsDead()) return false;
 
   if (allBloodLost || assimilationComplete) {
     currentCharacter.death = {
