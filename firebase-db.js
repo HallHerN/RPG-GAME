@@ -424,7 +424,7 @@ export async function updateCharacterData(characterData) {
       const existingSnap = await getDoc(charRef);
       const existing = existingSnap.exists() ? existingSnap.data() : {};
       const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-      const allBloodLost = healthKeys.every(key => Number(characterData.saude?.[key] || 0) >= 10);
+      const allBloodLost = healthKeys.every(key => Number(characterData.saude?.[key] ?? 10) <= 0);
       const determination = Number(characterData.determinacaoAssimilacao?.determinacao ?? 5);
       const assimilation = Number(characterData.determinacaoAssimilacao?.assimilacao ?? (10 - determination));
       const assimilationComplete = assimilation >= 10;
