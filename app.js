@@ -616,7 +616,13 @@ function renderMestrePanel() {
     const determinacao = typeof char.determinacaoAssimilacao?.determinacao === "number" ? char.determinacaoAssimilacao.determinacao : 5;
     const assimilacao = 10 - determinacao;
     const pressaoStatus = calculateTotalPressao(char);
-    const isDead = char.death?.isDead === true;
+    const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+    const allBloodLost = healthKeys.every(key => Number(char.saude?.[key] || 0) >= 10);
+    const charDetermination = Number(char.determinacaoAssimilacao?.determinacao ?? 5);
+    const charAssimilation = Number(char.determinacaoAssimilacao?.assimilacao ?? (10 - charDetermination));
+    // O painel também calcula a condição para fichas antigas que ainda não
+    // tiveram o estado de morte gravado no documento.
+    const isDead = char.death?.isDead === true || allBloodLost || charAssimilation >= 10;
 
     card.innerHTML = `
       <div class="mestre-card-thumb">
@@ -707,11 +713,22 @@ function updateDeathOverlay() {
 
 function checkAndMarkDeath() {
   if (!currentCharacter || characterIsDead()) return false;
-  const keys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
-  const noHealthRemaining = keys.every(key => Number(currentCharacter.saude?.[key] || 0) <= 0);
-  const assimilationComplete = Number(currentCharacter.determinacaoAssimilacao?.assimilacao || 0) >= 10;
-  if (noHealthRemaining || assimilationComplete) {
-    currentCharacter.death = { isDead: true, diedAt: Date.now(), diedBy: currentUser?.id || null };
+
+  const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
+  // Os marcadores de Saúde representam dano acumulado: todos os trilhos
+  // preenchidos (10) significam que o personagem perdeu todo o sangue.
+  const allBloodLost = healthKeys.every(key => Number(currentCharacter.saude?.[key] || 0) >= 10);
+  const determination = Number(currentCharacter.determinacaoAssimilacao?.determinacao ?? 5);
+  const assimilation = Number(currentCharacter.determinacaoAssimilacao?.assimilacao ?? (10 - determination));
+  const assimilationComplete = assimilation >= 10;
+
+  if (allBloodLost || assimilationComplete) {
+    currentCharacter.death = {
+      isDead: true,
+      diedAt: Date.now(),
+      diedBy: currentUser?.id || null,
+      cause: assimilationComplete ? "assimilacao" : "sangue"
+    };
     updateDeathOverlay();
     return true;
   }
