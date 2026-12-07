@@ -1184,3 +1184,27 @@ html, body {
     filter: drop-shadow(0 0 4px rgba(255, 59, 83, .8));
   }
 }
+
+
+/* Master controls: reliable touch targets in the installed mobile PWA. */
+@media (max-width: 700px) {
+  .mestre-char-card .mestre-card-body > div[style*="display: flex"] {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+  .mestre-char-card .mestre-card-body > div[style*="display: flex"] > button {
+    min-height: 44px;
+    min-width: 0;
+    flex: 1 1 100%;
+    touch-action: manipulation;
+    position: relative;
+    z-index: 2;
+    pointer-events: auto;
+  }
+  .mestre-char-card .btn-revive-character {
+    min-height: 48px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
