@@ -418,7 +418,7 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
   if (!snap.exists()) throw new Error("Personagem não encontrado.");
   const char = snap.data();
   const parsedLevel = Number(restoreLevel);
-  const level = Number.isFinite(parsedLevel) ? Math.max(0, Math.min(10, parsedLevel)) : 10;
+  const level = Number.isFinite(parsedLevel) ? Math.max(1, Math.min(10, parsedLevel)) : 10;
   const event = isDead
     ? { type: "death", at: Date.now(), by: user.uid }
     : { type: "revival", at: Date.now(), by: user.uid, restoredHealth: level };
