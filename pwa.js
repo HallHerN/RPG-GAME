@@ -83,7 +83,9 @@ window.addEventListener("appinstalled", () => {
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   try {
-    await navigator.serviceWorker.register("./service-worker.js", { scope: "./" });
+    const registration = await navigator.serviceWorker.register("./service-worker.js", { scope: "./", updateViaCache: "none" });
+    // Check for a new release without blocking the current screen from opening.
+    registration.update().catch(() => {});
   } catch (error) {
     console.warn("[PWA] Falha ao registrar Service Worker:", error);
   }
