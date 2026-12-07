@@ -558,16 +558,26 @@ export async function createNewCharacter(name, userId, details = {}) {
 
       // NPCs created by the Mestre are intentionally left unassigned.
       if (userId && !String(userId).startsWith("npc_unassigned_")) {
+        // Firestore rules permit players to update only characterId on
+        // their own user profile. Do not include updatedAt here: that extra
+        // field makes the entire atomic batch fail with permission-denied.
         batch.set(doc(db, "users", userId), {
-          characterId: newId,
-          updatedAt: Date.now()
+          characterId: newId
         }, { merge: true });
       }
 
       await batch.commit();
     } catch (error) {
-      console.error("Failed creating character in Firestore:", error);
-      throw new Error("Não foi possível salvar o personagem no banco de dados. Verifique sua conexão e suas permissões e tente novamente.");
+      console.error("Failed creating character in Firestore:", {
+        code: error?.code || "unknown",
+        message: error?.message || String(error),
+        userId,
+        projectId: firebaseConfig.projectId
+      });
+      if (error?.code === "permission-denied") {
+        throw new Error("O Firestore recusou a gravação. A conta pode não ter um perfil de usuário válido ou as regras publicadas ainda não permitem vincular o personagem. Entre novamente e, se persistir, avise o Mestre.");
+      }
+      throw new Error("Não foi possível salvar o personagem no banco de dados. Verifique sua conexão e tente novamente.");
     }
   }
 
