@@ -545,8 +545,8 @@ function handleUserSessionState() {
     loadActiveCharacter(activeCharacterId);
   } else {
     // Regular Player logic:
-    // Hide GM selector container so regular players cannot see or switch to other players' characters!
-    if (DOM.gmSelectorContainer) DOM.gmSelectorContainer.style.display = "none";
+    // Jogadores podem selecionar outras fichas, mas em modo somente leitura.
+    if (DOM.gmSelectorContainer) DOM.gmSelectorContainer.style.display = allCharacters.length ? "flex" : "none";
     if (DOM.btnCreateCharacter) DOM.btnCreateCharacter.style.display = "none";
 
     // Find character strictly belonging to this user
@@ -557,8 +557,12 @@ function handleUserSessionState() {
       showScreen("app");
       renderCharacterDropdown();
       loadActiveCharacter(activeCharacterId);
+    } else if (allCharacters.length > 0) {
+      activeCharacterId = allCharacters[0].id;
+      showScreen("app");
+      renderCharacterDropdown();
+      loadActiveCharacter(activeCharacterId);
     } else {
-      // User has NO character yet -> Direct to Character Creation screen!
       loadActiveCharacter(null);
       showScreen("create-char");
     }
@@ -604,13 +608,8 @@ function renderCharacterDropdown() {
   if (!DOM.characterSelect) return;
   DOM.characterSelect.innerHTML = "";
 
-  const isMestre = currentUser && currentUser.role === "mestre";
-  if (!isMestre) {
-    if (DOM.gmSelectorContainer) DOM.gmSelectorContainer.style.display = "none";
-    return;
-  }
-
-  if (DOM.gmSelectorContainer) DOM.gmSelectorContainer.style.display = "flex";
+  const isMestre = currentUser && (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email));
+  if (DOM.gmSelectorContainer) DOM.gmSelectorContainer.style.display = allCharacters?.length ? "flex" : "none";
 
   if (!allCharacters || allCharacters.length === 0) {
     const opt = document.createElement("option");
@@ -892,7 +891,10 @@ function renderAll() {
   // Also clear the death screen when the player logs out or has no active
   // character; otherwise the fixed overlay can remain above the login screen.
   updateDeathOverlay();
-  const isMestre = currentUser && currentUser.role === "mestre";
+  const isMestre = currentUser && (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email));
+  const ownsActiveCharacter = Boolean(currentUser && currentCharacter && currentCharacter.userId === currentUser.id);
+  const readOnlyView = Boolean(currentUser && !isMestre && currentCharacter && !ownsActiveCharacter);
+  DOM.appScreen?.classList.toggle("is-readonly-character", readOnlyView);
   if (DOM.btnCreateCharacter) {
     DOM.btnCreateCharacter.style.display = isMestre ? "inline-flex" : "none";
   }
