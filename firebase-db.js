@@ -704,7 +704,7 @@ export async function createNewCharacter(name, userId, details = {}) {
 
   saveLocalCharacter(newChar);
 
-  if (ownerId && !isUnassignedNpc) {
+  if (ownerId && (!isUnassignedNpc || Boolean(details.playerEmail))) {
     try {
       const localUserStr = localStorage.getItem(LOCAL_STORAGE_KEY_USER);
       if (localUserStr) {
