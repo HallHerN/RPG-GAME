@@ -1108,3 +1108,185 @@ body > #dice-balloon-widget .dice-balloon-body {
     transition: none !important;
   }
 }
+
+
+/* ============================================================
+   Mobile layout v2 — center the character identity and keep
+   the full sheet and account controls inside narrow viewports.
+   ============================================================ */
+@media (max-width: 768px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  #app-screen,
+  .app-screen-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .top-navbar {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    position: relative !important;
+    overflow: visible !important;
+    padding: 10px max(12px, env(safe-area-inset-left)) !important;
+  }
+
+  .top-navbar .brand-section,
+  .top-navbar .navbar-actions {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .top-navbar .navbar-actions {
+    gap: 8px;
+  }
+
+  .top-navbar .navbar-actions > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #btn-top-logout {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto;
+    min-width: 76px;
+    white-space: nowrap;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .sheet-container {
+    width: calc(100% - 16px) !important;
+    max-width: 1020px;
+    box-sizing: border-box;
+    margin: 10px auto 18px !important;
+    padding: clamp(10px, 2.5vw, 16px) !important;
+  }
+
+  .character-identity-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: stretch;
+    align-items: center;
+    width: 100%;
+    gap: 14px !important;
+  }
+
+  .character-profile-col {
+    width: 100%;
+    align-items: center !important;
+    justify-content: center;
+  }
+
+  .character-photo-card {
+    width: clamp(150px, 48vw, 220px) !important;
+    height: clamp(150px, 48vw, 220px) !important;
+    max-width: 100%;
+    margin: 0 auto !important;
+  }
+
+  .character-summary-col {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .character-name-box,
+  .character-bio-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .character-name-box {
+    margin-top: 0;
+  }
+
+  .character-bio-input {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sheet-main-grid {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .left-column,
+  .right-column,
+  .section-block,
+  .saude-box {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .action-buttons-bar {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .sheet-container,
+  .action-buttons-bar {
+    overflow-wrap: anywhere;
+  }
+
+  /* Avoid fixed widgets covering the last controls of the sheet. */
+  .app-screen-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .sheet-container {
+    width: calc(100% - 10px) !important;
+    padding: 9px !important;
+  }
+
+  .top-navbar .navbar-actions button {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+
+  .character-photo-card {
+    width: min(52vw, 190px) !important;
+    height: min(52vw, 190px) !important;
+  }
+
+  .attributes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .action-buttons-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-navbar,
+  .character-photo-card,
+  .dice-balloon-popover {
+    transition: none !important;
+    animation: none !important;
+  }
+}
