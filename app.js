@@ -26,6 +26,7 @@ let isSaving = false;
 let currentAuthMode = "login"; // "login" | "register"
 let justRegistered = false;
 let authActionInProgress = false;
+let characterCreationInProgress = false;
 let currentMutFilterCat = "";
 let pendingPhotoDataUrl = null;
 let selectedDieSides = 12;
@@ -1060,7 +1061,7 @@ function setupEventListeners() {
   if (DOM.creationForm) {
     DOM.creationForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (characterCreationInProgress || !currentUser) return;
 
       const name = DOM.pageNewCharName ? DOM.pageNewCharName.value.trim() : "";
       if (!name) {
@@ -1072,6 +1073,7 @@ function setupEventListeners() {
       }
 
       if (DOM.creationErrorMsg) DOM.creationErrorMsg.style.display = "none";
+      characterCreationInProgress = true;
       if (DOM.btnSubmitPageCreation) {
         DOM.btnSubmitPageCreation.disabled = true;
         DOM.btnSubmitPageCreation.dataset.originalText = DOM.btnSubmitPageCreation.textContent;
@@ -1123,6 +1125,7 @@ function setupEventListeners() {
           DOM.creationErrorMsg.style.display = "block";
         }
       } finally {
+        characterCreationInProgress = false;
         if (DOM.btnSubmitPageCreation) {
           DOM.btnSubmitPageCreation.disabled = false;
           DOM.btnSubmitPageCreation.textContent = DOM.btnSubmitPageCreation.dataset.originalText || "Criar Personagem";
