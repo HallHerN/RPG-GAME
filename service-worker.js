@@ -47,22 +47,18 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // Never cache authentication, database, API, private character or user data.
+  // Never cache authentication, database, API or private user/character routes.
   if (/\/(?:__|api|firebase|firestore|auth)(?:\/|$)|\/(?:users?|characters?)\//i.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
+    const refreshPage = caches.open(CACHE_NAME)
+      .then(cache => fetch(request).then(response => cacheResponse(cache, "./index.html", response)));
+    event.waitUntil(refreshPage.then(() => {}).catch(() => {}));
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cachedPage = await cache.match("./index.html");
-      const refresh = fetch(request).then(response => cacheResponse(cache, "./index.html", response));
-
-      if (cachedPage) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cachedPage;
-      }
-
+      const cachedPage = await caches.match("./index.html");
+      if (cachedPage) return cachedPage;
       try {
-        return await refresh;
+        return await refreshPage;
       } catch (_) {
         return new Response(
           "Você está sem conexão. Conecte-se à internet para acessar o Limiar Assimilação.",
@@ -73,23 +69,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static same-origin files: serve cached content immediately and refresh it in
-  // the background. The next visit receives the latest successfully downloaded file.
+  // Static same-origin files: cached content is returned immediately while a
+  // background request refreshes the copy for the next visit.
   if (/\.(css|js|svg|png|webp|jpg|jpeg|woff2?)$/i.test(url.pathname)) {
+    const refreshAsset = caches.open(CACHE_NAME)
+      .then(cache => fetch(request).then(response => cacheResponse(cache, request, response)));
+    event.waitUntil(refreshAsset.then(() => {}).catch(() => {}));
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cachedAsset = await cache.match(request);
-      const refresh = fetch(request).then(response => cacheResponse(cache, request, response));
-
-      if (cachedAsset) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cachedAsset;
-      }
-
+      const cachedAsset = await caches.match(request);
+      if (cachedAsset) return cachedAsset;
       try {
-        return await refresh;
+        return await refreshAsset;
       } catch (_) {
-        return (await cache.match(request)) || Response.error();
+        return Response.error();
       }
     })());
   }
