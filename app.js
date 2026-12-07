@@ -1178,7 +1178,7 @@ function setupEventListeners() {
     try {
       if (currentAuthMode === "register") {
         justRegistered = true;
-        await registerUser(email, pass);
+        const userData = await registerUser(email, pass);
         if (DOM.loginErrorMsg) {
           DOM.loginErrorMsg.textContent = userData?.verificationEmailSent === false
             ? "Conta criada e salva! Porém, não conseguimos enviar o e-mail de verificação agora. Tente reenviar mais tarde ou verifique a pasta de spam. Seu perfil permanece como Jogador até a confirmação do e-mail."
