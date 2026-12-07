@@ -112,8 +112,9 @@ service cloud.firestore {
     }
 
     match /characters/{characterId} {
-      allow read: if isMaster()
-        || (signedIn() && resource.data.userId == request.auth.uid);
+      // Todos os usuários autenticados podem visualizar fichas.
+      // A edição continua restrita ao dono ou ao Mestre autorizado.
+      allow read: if signedIn();
       // Players cannot create characters already dead or seed a fabricated history.
       allow create: if isMaster()
         || (signedIn()
