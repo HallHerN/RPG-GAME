@@ -10,7 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, onSnapshot, query, where
+  collection, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { defaultCharacter, sampleCharactersList, sampleUsers } from "./data-defaults.js";
 
@@ -118,6 +118,44 @@ export async function checkUserExistsByEmail(email) {
   // podem enumerar contas alheias. O Firebase Authentication é a fonte de
   // verdade e rejeita e-mails duplicados durante createUserWithEmailAndPassword.
   return false;
+}
+
+/**
+ * Resolve an existing player's account by email. This lookup is restricted
+ * to a verified Mestre; regular users cannot enumerate the users collection.
+ */
+export async function findPlayerByEmail(email) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    throw new Error("Informe um e-mail válido do jogador.");
+  }
+  if (!useFirebase || !db || !auth?.currentUser) {
+    throw new Error("Conecte-se ao Firebase com a conta de Mestre para localizar o jogador.");
+  }
+
+  const master = auth.currentUser;
+  await master.reload();
+  await master.getIdToken(true);
+  if (master.emailVerified !== true || !isMestreUserEmail(master.email)) {
+    throw new Error("Somente um Mestre autorizado e com e-mail verificado pode vincular personagens por e-mail.");
+  }
+
+  const matches = await getDocs(query(collection(db, "users"), where("email", "==", cleanEmail)));
+  if (matches.empty) {
+    throw new Error("Não encontramos uma conta cadastrada com esse e-mail. Peça ao jogador que crie a conta e tente novamente.");
+  }
+
+  const playerDoc = matches.docs[0];
+  const player = playerDoc.data();
+  if (player.role === "mestre") {
+    throw new Error("Esse e-mail pertence a uma conta de Mestre. Informe o e-mail de um jogador.");
+  }
+
+  return {
+    id: playerDoc.id,
+    email: cleanEmail,
+    name: player.name || cleanEmail.split("@")[0]
+  };
 }
 
 function saveRegisteredUserLocal(userData) {
@@ -580,15 +618,31 @@ export async function createNewCharacter(name, userId, details = {}) {
   }
 
   let ownerId = requestedOwnerId || ("user_" + Date.now());
+  let ownerName = details.ownerName || "";
   if (useFirebase && db) {
-    if (isUnassignedNpc) {
-      const isVerifiedMaster = signedInUser.emailVerified === true &&
-        isMestreUserEmail(signedInUser.email);
+    const isVerifiedMaster = signedInUser?.emailVerified === true &&
+      isMestreUserEmail(signedInUser?.email);
+
+    if (details.playerEmail) {
+      if (!isVerifiedMaster) {
+        throw new Error("Somente um Mestre autorizado pode atribuir uma ficha pelo e-mail do jogador.");
+      }
+      const player = await findPlayerByEmail(details.playerEmail);
+      ownerId = player.id;
+      ownerName = player.name;
+      const existingCharacters = await getDocs(query(
+        collection(db, "characters"),
+        where("userId", "==", ownerId)
+      ));
+      if (!existingCharacters.empty) {
+        throw new Error("Esse jogador já possui um personagem vinculado. Para evitar fichas duplicadas, não foi criada outra.");
+      }
+    } else if (isUnassignedNpc) {
       if (!isVerifiedMaster) {
         throw new Error("Somente um Mestre com e-mail verificado pode criar personagens independentes.");
       }
     } else {
-      // Use the Firebase-authenticated UID, never a stale local profile id.
+      // Players can only create a character for their own Firebase UID.
       ownerId = signedInUser.uid;
     }
   }
@@ -597,7 +651,7 @@ export async function createNewCharacter(name, userId, details = {}) {
     ...characterDefaults,
     id: newId,
     userId: ownerId,
-    userName: name,
+    userName: ownerName || (isUnassignedNpc ? "NPC independente" : name),
     saude: { ...characterDefaults.saude },
     saudeModelo: 3,
     determinacaoAssimilacao: { ...characterDefaults.determinacaoAssimilacao },
