@@ -697,7 +697,7 @@ function renderMestrePanel() {
           <button class="btn-gold btn-mestre-view-char" data-char-id="${char.id}" style="flex: 1;">
             <i class="fa-solid fa-id-card"></i> Visualizar
           </button>
-          ${isDead && isMestre ? `<button class="btn-revive-character" data-char-id="${char.id}" data-char-name="${name}"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
+          ${isDead && isMestre ? `<button type="button" class="btn-revive-character" data-char-id="${char.id}" data-char-name="${name}" data-restore-level="10" aria-label="Reviver ${name} com 10 gotas em cada trilho"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
           ${isMestre ? `
           <button class="btn-danger btn-mestre-delete-char" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
             <i class="fa-solid fa-trash-can"></i> Apagar
@@ -1367,21 +1367,19 @@ function setupEventListeners() {
   if (DOM.ambienceMode) DOM.ambienceMode.addEventListener("change", previewCampaignAmbience);
 
   DOM.mestrePanelGrid.addEventListener("click", async (e) => {
-    const reviveBtn = e.target.closest(".btn-revive-character");
+    const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+    const reviveBtn = target?.closest(".btn-revive-character");
     if (reviveBtn) {
       const charId = reviveBtn.getAttribute("data-char-id");
-      const answer = prompt("Quantas gotas de saúde deseja restaurar em cada trilho? (1 a 10):", "10");
-      if (answer === null) return;
-      const restoreLevel = Number(answer);
-      if (!Number.isInteger(restoreLevel) || restoreLevel < 1 || restoreLevel > 10) {
-        alert("Informe um valor inteiro entre 1 e 10.");
-        return;
-      }
+      if (!charId || reviveBtn.disabled) return;
+      const charName = reviveBtn.getAttribute("data-char-name") || "personagem";
+      const restoreLevel = 10;
       reviveBtn.disabled = true;
+      reviveBtn.setAttribute("aria-busy", "true");
+      const originalLabel = reviveBtn.innerHTML;
+      reviveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Revivendo...';
       try {
         const revivedCharacter = await setCharacterDeathState(charId, false, restoreLevel);
-        // Update the master panel immediately; the Firestore listener will
-        // subsequently confirm the same state for every connected user.
         allCharacters = allCharacters.map(character =>
           character.id === charId ? revivedCharacter : character
         );
@@ -1392,12 +1390,15 @@ function setupEventListeners() {
         }
         renderMestrePanel();
       } catch (error) {
+        console.error("Falha ao reviver personagem pelo painel do Mestre:", error);
         reviveBtn.disabled = false;
-        alert(error.message);
+        reviveBtn.removeAttribute("aria-busy");
+        reviveBtn.innerHTML = originalLabel;
+        alert(`Não foi possível reviver ${charName}. ${error.message || "Verifique sua conexão e as permissões do Firebase."}`);
       }
       return;
     }
-    const viewBtn = e.target.closest(".btn-mestre-view-char");
+    const viewBtn = target?.closest(".btn-mestre-view-char");
     if (viewBtn) {
       const charId = viewBtn.getAttribute("data-char-id");
       loadActiveCharacter(charId);
@@ -1405,7 +1406,7 @@ function setupEventListeners() {
       return;
     }
 
-    const deleteBtn = e.target.closest(".btn-mestre-delete-char");
+    const deleteBtn = target?.closest(".btn-mestre-delete-char");
     if (deleteBtn) {
       const charId = deleteBtn.getAttribute("data-char-id");
       const charName = deleteBtn.getAttribute("data-char-name") || "este personagem";
