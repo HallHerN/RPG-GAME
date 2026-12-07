@@ -408,37 +408,64 @@ export async function updateCampaignAmbience(ambience) {
 }
 
 export async function setCharacterDeathState(characterId, isDead, restoreLevel = 10) {
-  const user = auth?.currentUser;
-  const authorized = Boolean(user && user.emailVerified === true && isMestreUserEmail(user.email));
-  if (!authorized) throw new Error("Apenas um Mestre autorizado pode reviver personagens.");
   if (!useFirebase || !db) throw new Error("A revivificação exige conexão com o Firebase.");
   if (!characterId) throw new Error("Personagem inválido.");
-  const ref = doc(db, "characters", characterId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error("Personagem não encontrado.");
-  const char = snap.data();
-  const parsedLevel = Number(restoreLevel);
-  const level = Number.isFinite(parsedLevel) ? Math.max(1, Math.min(10, parsedLevel)) : 10;
-  const event = isDead
-    ? { type: "death", at: Date.now(), by: user.uid }
-    : { type: "revival", at: Date.now(), by: user.uid, restoredHealth: level };
-  const history = Array.isArray(char.deathHistory) ? char.deathHistory : [];
-  const updates = {
-    death: { isDead: Boolean(isDead), ...(isDead ? { diedAt: Date.now(), diedBy: user.uid } : { revivedAt: Date.now(), revivedBy: user.uid }) },
-    deathHistory: [...history, event], updatedAt: Date.now()
-  };
-  if (!isDead) {
-    updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
-    // A character who died from total assimilation must also leave that
-    // terminal threshold, otherwise the next render marks them dead again.
-    updates.determinacaoAssimilacao = {
-      ...(char.determinacaoAssimilacao || {}),
-      determinacao: 10,
-      assimilacao: 0
-    };
+
+  // Atualiza o estado e o token antes de validar a conta: PWAs podem manter
+  // uma sessão aberta enquanto a verificação de e-mail/token muda no servidor.
+  let user = auth?.currentUser;
+  if (!user) throw new Error("Sua sessão expirou. Entre novamente como Mestre.");
+  try {
+    await user.reload();
+    user = auth?.currentUser || user;
+    await user.getIdToken(true);
+  } catch (authError) {
+    console.error("Não foi possível atualizar a sessão do Mestre:", authError);
+    throw new Error("Não foi possível validar sua sessão com o Firebase. Feche e entre novamente na conta de Mestre.");
   }
-  await updateDoc(ref, updates);
-  return { ...char, ...updates };
+
+  const authorized = Boolean(user.emailVerified === true && isMestreUserEmail(user.email));
+  if (!authorized) throw new Error("Apenas uma conta de Mestre autorizada e com e-mail verificado pode reviver personagens.");
+
+  const ref = doc(db, "characters", characterId);
+  let snap;
+  try {
+    snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error("Personagem não encontrado.");
+    const char = snap.data();
+    const parsedLevel = Number(restoreLevel);
+    const level = Number.isFinite(parsedLevel) ? Math.max(1, Math.min(10, parsedLevel)) : 10;
+    const now = Date.now();
+    const event = isDead
+      ? { type: "death", at: now, by: user.uid }
+      : { type: "revival", at: now, by: user.uid, restoredHealth: level };
+    const history = Array.isArray(char.deathHistory) ? char.deathHistory : [];
+    const updates = {
+      death: { isDead: Boolean(isDead), ...(isDead ? { diedAt: now, diedBy: user.uid } : { revivedAt: now, revivedBy: user.uid }) },
+      deathHistory: [...history, event], updatedAt: now
+    };
+    if (!isDead) {
+      updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
+      updates.determinacaoAssimilacao = {
+        ...(char.determinacaoAssimilacao || {}),
+        determinacao: 10,
+        assimilacao: 0
+      };
+    }
+    await updateDoc(ref, updates);
+    return { ...char, ...updates };
+  } catch (error) {
+    console.error("Erro Firestore ao alterar estado de morte:", {
+      code: error?.code || "unknown",
+      message: error?.message || String(error),
+      characterId,
+      projectId: firebaseConfig.projectId
+    });
+    if (error?.code === "permission-denied") {
+      throw new Error(`O Firestore recusou a revivificação no projeto "${firebaseConfig.projectId}". As regras precisam permitir que a conta de Mestre verificada atualize o documento characters/${characterId}.`);
+    }
+    throw error;
+  }
 }
 
 // Save/Update Character Data
