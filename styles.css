@@ -5297,3 +5297,23 @@ body[data-weather="tempestade"]::before {
   .mestre-card-actions { gap: 6px; }
   .mestre-card-actions > .mestre-action-btn { gap: 5px; font-size: .72rem; padding-inline: 4px; }
 }
+
+
+/* Fichas de terceiros: visualização liberada, edição bloqueada no cliente. */
+#app-screen.is-readonly-character .btn-mini-step,
+#app-screen.is-readonly-character .rating-square,
+#app-screen.is-readonly-character .health-control button,
+#app-screen.is-readonly-character .btn-edit-photo,
+#app-screen.is-readonly-character .btn-save,
+#app-screen.is-readonly-character [data-editable="true"] {
+  pointer-events: none !important;
+  opacity: .55;
+}
+#app-screen.is-readonly-character #input-character-name,
+#app-screen.is-readonly-character #character-bio-input,
+#app-screen.is-readonly-character input:not(#character-select),
+#app-screen.is-readonly-character textarea,
+#app-screen.is-readonly-character select:not(#character-select) {
+  pointer-events: none !important;
+  user-select: text;
+}
