@@ -307,7 +307,7 @@ export function subscribeToCharacterList(callback) {
 
   characterListUnsubscribe = onSnapshot(charactersQuery, (snapshot) => {
     const list = [];
-    snapshot.forEach(docSnap => list.push(docSnap.data()));
+    snapshot.forEach(docSnap => list.push({ ...docSnap.data(), id: docSnap.id }));
     callback(list);
   }, (err) => {
     console.error("Erro ao carregar personagens do Firestore:", err);
@@ -336,7 +336,7 @@ export function subscribeToCharacter(characterId, callback) {
     const charRef = doc(db, "characters", characterId);
     activeCharacterUnsubscribe = onSnapshot(charRef, (docSnap) => {
       if (docSnap.exists()) {
-        callback(docSnap.data());
+        callback({ ...docSnap.data(), id: docSnap.id });
       } else {
         callback(null);
       }
