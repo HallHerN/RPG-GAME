@@ -631,86 +631,158 @@ function renderCharacterDropdown() {
 
 // MASTER PANEL VIEW (Visão Geral de Todos os Personagens)
 function renderMestrePanel() {
-  DOM.mestrePanelGrid.innerHTML = "";
+  if (!DOM.mestrePanelGrid) return;
+  DOM.mestrePanelGrid.replaceChildren();
 
   if (characterListLoadError) {
     const warning = document.createElement("p");
     warning.className = "mestre-list-error";
-    warning.style.cssText = "color:#ff9aa8; grid-column:1/-1; text-align:center; padding:14px; border:1px solid rgba(255,90,110,.45); border-radius:8px; background:rgba(120,10,28,.18);";
     warning.textContent = characterListLoadError.code === "permission-denied"
       ? "O Firestore negou a leitura da lista de personagens. Verifique as regras de leitura da coleção characters para a conta de Mestre."
       : "Não foi possível atualizar a lista de personagens. Verifique a conexão e tente novamente.";
     DOM.mestrePanelGrid.appendChild(warning);
   }
 
-  if (!allCharacters || allCharacters.length === 0) {
+  if (!Array.isArray(allCharacters) || allCharacters.length === 0) {
     if (!characterListLoadError) {
-      DOM.mestrePanelGrid.innerHTML = "<p style='color:#aaa; grid-column: 1 / -1; text-align: center; padding: 20px;'>Nenhum personagem cadastrado no momento.</p>";
+      const empty = document.createElement("p");
+      empty.className = "mestre-empty-state";
+      empty.textContent = "Nenhum personagem cadastrado no momento.";
+      DOM.mestrePanelGrid.appendChild(empty);
     }
     return;
   }
 
-  const isMestre = currentUser && currentUser.role === "mestre";
+  const isMestre = Boolean(currentUser &&
+    (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email)));
+  const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
 
   allCharacters.forEach((char) => {
-    const card = document.createElement("div");
+    const card = document.createElement("article");
     const isCurrent = char.id === activeCharacterId;
-    card.className = `mestre-char-card ${isCurrent ? 'active-selected' : ''}`;
+    card.className = "mestre-char-card" + (isCurrent ? " active-selected" : "");
 
-    const imgUrl = char.header?.bannerUrl || defaultCharacter.header.bannerUrl;
-    const photoUrl = char.header?.photoUrl || "";
-    const name = char.header?.characterName || "Sem Nome";
-    const ocupacao = char.header?.ocupacao || "Sem ocupação registrada";
-    const userLabel = char.userName || "Jogador";
-
+    const header = char.header || {};
+    const name = header.characterName || "Sem Nome";
+    const ocupacao = header.ocupacao || "Sem ocupação registrada";
+    const owner = char.userName || (String(char.userId || "").startsWith("npc_unassigned_") ? "NPC independente" : "Jogador");
+    const imgUrl = header.bannerUrl || defaultCharacter.header.bannerUrl;
+    const photoUrl = header.photoUrl || "";
     const inst = char.instintos || {};
-    const potencia = inst.potencia || 0;
-    const percepcao = inst.percepcao || 0;
-    const resolucao = inst.resolucao || 0;
+    const potencia = Number(inst.potencia || 0);
+    const percepcao = Number(inst.percepcao || 0);
+    const resolucao = Number(inst.resolucao || 0);
     const baseHealth = 1 + potencia + resolucao;
-    const determinacao = typeof char.determinacaoAssimilacao?.determinacao === "number" ? char.determinacaoAssimilacao.determinacao : 5;
-    const assimilacao = 10 - determinacao;
+    const determinacao = Number(char.determinacaoAssimilacao?.determinacao ?? 5);
+    const assimilacao = Number(char.determinacaoAssimilacao?.assimilacao ?? (10 - determinacao));
     const pressaoStatus = calculateTotalPressao(char);
-    const healthKeys = ["saudavel", "escoriacao", "laceracao", "ferimentos", "debilitacao", "incapacitacao"];
     const allBloodLost = healthKeys.every(key => Number(char.saude?.[key] ?? 10) <= 0);
-    const charDetermination = Number(char.determinacaoAssimilacao?.determinacao ?? 5);
-    const charAssimilation = Number(char.determinacaoAssimilacao?.assimilacao ?? (10 - charDetermination));
-    // O painel também calcula a condição para fichas antigas que ainda não
-    // tiveram o estado de morte gravado no documento.
-    const isDead = char.death?.isDead === true || allBloodLost || charAssimilation >= 10;
+    const isDead = char.death?.isDead === true || allBloodLost || assimilacao >= 10;
 
-    card.innerHTML = `
-      <div class="mestre-card-thumb">
-        <img src="${imgUrl}" alt="${name}">
-        ${photoUrl ? `<div class="mestre-card-avatar"><img src="${photoUrl}" alt="${name}"></div>` : ""}
-        ${isCurrent ? `<span class="mestre-card-badge"><i class="fa-solid fa-eye"></i> Em Exibição</span>` : ""}
-      </div>
-      <div class="mestre-card-body">
-        <div class="mestre-card-title">${name} ${isDead ? '<span class="death-status-pill">MORTO</span>' : ""}</div>
-        <div class="mestre-card-sub"><i class="fa-solid fa-user"></i> ${userLabel} • ${ocupacao}</div>
-        
-        <div class="mestre-stats-pill-group">
-          <span class="mestre-stat-pill" title="Potência">💪 Pot: ${potencia}</span>
-          <span class="mestre-stat-pill" title="Percepção">👁️ Per: ${percepcao}</span>
-          <span class="mestre-stat-pill" title="Saúde Base">❤️ Saúde: ${baseHealth}</span>
-          <span class="mestre-stat-pill" title="Determinação" style="color: #46d3f2; border-color: #16a0be;">⚡ Det: ${determinacao}</span>
-          <span class="mestre-stat-pill" title="Assimilação" style="color: #ff5e72; border-color: #c82036;">🩸 Ass: ${assimilacao}</span>
-          <span class="mestre-stat-pill" title="Pressão Acumulada" style="color: ${pressaoStatus.sucumbiu ? '#ff2244' : '#ff8595'}; border-color: #821428;">⚠️ Pressão: ${pressaoStatus.totalC}/10 C</span>
-        </div>
+    const thumb = document.createElement("div");
+    thumb.className = "mestre-card-thumb";
+    const banner = document.createElement("img");
+    banner.src = imgUrl;
+    banner.alt = "Banner de " + name;
+    banner.loading = "lazy";
+    thumb.appendChild(banner);
 
-        <div class="mestre-card-actions">
-          <button type="button" class="btn-gold btn-mestre-view-char mestre-action-btn" data-char-id="${char.id}">
-            <i class="fa-solid fa-id-card"></i> Visualizar
-          </button>
-          ${isDead && isMestre ? `<button type="button" class="btn-revive-character mestre-action-btn" data-char-id="${char.id}" data-char-name="${name}" data-restore-level="10" aria-label="Reviver ${name} com 10 gotas em cada trilho"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
-          ${isMestre ? `
-          <button class="btn-danger btn-mestre-delete-char mestre-action-btn" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
-            <i class="fa-solid fa-trash-can"></i> Apagar
-          </button>` : ''}
-        </div>
-      </div>
-    `;
+    if (photoUrl) {
+      const avatar = document.createElement("div");
+      avatar.className = "mestre-card-avatar";
+      const portrait = document.createElement("img");
+      portrait.src = photoUrl;
+      portrait.alt = "Retrato de " + name;
+      portrait.loading = "lazy";
+      avatar.appendChild(portrait);
+      thumb.appendChild(avatar);
+    }
 
+    if (isCurrent) {
+      const currentBadge = document.createElement("span");
+      currentBadge.className = "mestre-card-badge";
+      currentBadge.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i> Em Exibição';
+      thumb.appendChild(currentBadge);
+    }
+    card.appendChild(thumb);
+
+    const body = document.createElement("div");
+    body.className = "mestre-card-body";
+
+    const title = document.createElement("div");
+    title.className = "mestre-card-title";
+    title.append(document.createTextNode(name));
+    if (isDead) {
+      const deadBadge = document.createElement("span");
+      deadBadge.className = "death-status-pill";
+      deadBadge.textContent = "MORTO";
+      title.appendChild(deadBadge);
+    }
+    body.appendChild(title);
+
+    const subtitle = document.createElement("div");
+    subtitle.className = "mestre-card-sub";
+    subtitle.textContent = owner + " • " + ocupacao;
+    body.appendChild(subtitle);
+
+    const stats = document.createElement("div");
+    stats.className = "mestre-stats-pill-group";
+    const statItems = [
+      ["Potência", "💪 Pot: " + potencia],
+      ["Percepção", "👁️ Per: " + percepcao],
+      ["Saúde Base", "❤️ Saúde: " + baseHealth],
+      ["Determinação", "⚡ Det: " + determinacao],
+      ["Assimilação", "🩸 Ass: " + assimilacao],
+      ["Pressão Acumulada", "⚠️ Pressão: " + pressaoStatus.totalC + "/10 C"]
+    ];
+    statItems.forEach(([label, value], index) => {
+      const pill = document.createElement("span");
+      pill.className = "mestre-stat-pill" + (index === 3 ? " mestre-stat-determination" : "") +
+        (index === 4 ? " mestre-stat-assimilation" : "") +
+        (index === 5 ? " mestre-stat-pressure" : "");
+      pill.title = label;
+      pill.textContent = value;
+      stats.appendChild(pill);
+    });
+    body.appendChild(stats);
+
+    const actions = document.createElement("div");
+    actions.className = "mestre-card-actions " +
+      (isDead && isMestre ? "mestre-card-actions--with-revive" : "") +
+      (!isMestre ? "mestre-card-actions--single" : "");
+
+    const addAction = (className, iconName, label, ariaLabel) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className + " mestre-action-btn";
+      button.dataset.charId = char.id;
+      if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+      const icon = document.createElement("i");
+      icon.className = iconName;
+      icon.setAttribute("aria-hidden", "true");
+      button.append(icon, document.createTextNode(label));
+      actions.appendChild(button);
+      return button;
+    };
+
+    addAction("btn-gold btn-mestre-view-char", "fa-solid fa-id-card", "Visualizar", "Visualizar " + name);
+
+    if (isDead && isMestre) {
+      const revive = addAction("btn-revive-character", "fa-solid fa-heart-pulse", "Reviver",
+        "Reviver " + name + " com 10 gotas em cada trilho");
+      revive.dataset.charName = name;
+      revive.dataset.restoreLevel = "10";
+    }
+
+    if (isMestre) {
+      const remove = addAction("btn-danger btn-mestre-delete-char", "fa-solid fa-trash-can", "Apagar",
+        "Apagar " + name);
+      remove.dataset.charName = name;
+      remove.title = "Apagar personagem";
+    }
+
+    body.appendChild(actions);
+    card.appendChild(body);
     DOM.mestrePanelGrid.appendChild(card);
   });
 }
