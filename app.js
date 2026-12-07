@@ -748,8 +748,8 @@ function renderMestrePanel() {
 
     const actions = document.createElement("div");
     actions.className = "mestre-card-actions " +
-      (isDead && isMestre ? "mestre-card-actions--with-revive" : "") +
-      (!isMestre ? "mestre-card-actions--single" : "");
+      (!isMestre ? "mestre-card-actions--single" :
+        (isDead ? "mestre-card-actions--with-revive" : "mestre-card-actions--two"));
 
     const addAction = (className, iconName, label, ariaLabel) => {
       const button = document.createElement("button");
