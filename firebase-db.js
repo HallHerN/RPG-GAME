@@ -10,7 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, onSnapshot, query, where
+  collection, onSnapshot, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { defaultCharacter, sampleCharactersList, sampleUsers } from "./data-defaults.js";
 
@@ -515,8 +515,6 @@ export async function updateUserCharacterId(userId, characterId) {
 // Create new character
 export async function createNewCharacter(name, userId, details = {}) {
   const newId = "char_" + Date.now();
-  // Deep clone prevents one character's nested values from leaking into
-  // another newly-created character.
   const characterDefaults = JSON.parse(JSON.stringify(defaultCharacter));
   const newChar = {
     ...characterDefaults,
@@ -542,22 +540,58 @@ export async function createNewCharacter(name, userId, details = {}) {
     mutacoes: [],
     pressaoAcumulada: 0,
     testesAssimilacao: [],
-    assimilacoes: { ...defaultCharacter.assimilacoes },
+    assimilacoes: { ...characterDefaults.assimilacoes },
     createdAt: Date.now(),
     updatedAt: Date.now()
   };
 
+  // Do not report success or write a local "ghost" character until the
+  // Firestore write (and the user-character link, when applicable) commits.
+  if (useFirebase && db) {
+    if (!auth?.currentUser) {
+      throw new Error("Sua sessão expirou. Entre novamente antes de criar o personagem.");
+    }
+
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, "characters", newId), newChar);
+
+      // NPCs created by the Mestre are intentionally left unassigned.
+      if (userId && !String(userId).startsWith("npc_unassigned_")) {
+        batch.set(doc(db, "users", userId), {
+          characterId: newId,
+          updatedAt: Date.now()
+        }, { merge: true });
+      }
+
+      await batch.commit();
+    } catch (error) {
+      console.error("Failed creating character in Firestore:", error);
+      throw new Error("Não foi possível salvar o personagem no banco de dados. Verifique sua conexão e suas permissões e tente novamente.");
+    }
+  }
+
+  // Local cache is updated only after the remote transaction succeeds.
   saveLocalCharacter(newChar);
 
   if (userId) {
-    await updateUserCharacterId(userId, newId);
-  }
-
-  if (useFirebase && db) {
     try {
-      await setDoc(doc(db, "characters", newId), newChar, { merge: true });
-    } catch (e) {
-      console.error("Failed creating character in Firestore:", e);
+      const localUserStr = localStorage.getItem(LOCAL_STORAGE_KEY_USER);
+      if (localUserStr) {
+        const localUser = JSON.parse(localUserStr);
+        if (localUser.id === userId) {
+          localUser.characterId = newId;
+          localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(localUser));
+        }
+      }
+      const localUsers = JSON.parse(localStorage.getItem("rpg_registered_users_v2")) || [];
+      const index = localUsers.findIndex(user => user.id === userId);
+      if (index >= 0) {
+        localUsers[index].characterId = newId;
+        localStorage.setItem("rpg_registered_users_v2", JSON.stringify(localUsers));
+      }
+    } catch (error) {
+      console.warn("Could not update local user cache:", error);
     }
   }
 
