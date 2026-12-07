@@ -311,7 +311,9 @@ export function subscribeToCharacterList(callback) {
     callback(list);
   }, (err) => {
     console.error("Erro ao carregar personagens do Firestore:", err);
-    callback([]);
+    // Pass the actual failure separately; an empty list is not the same as
+    // a successful query that returned zero characters.
+    callback([], err);
   });
 }
 
@@ -405,7 +407,7 @@ export async function updateCampaignAmbience(ambience) {
   return safe;
 }
 
-export async function setCharacterDeathState(characterId, isDead, restoreLevel = 0) {
+export async function setCharacterDeathState(characterId, isDead, restoreLevel = 10) {
   const user = auth?.currentUser;
   const authorized = Boolean(user && user.emailVerified === true && isMestreUserEmail(user.email));
   if (!authorized) throw new Error("Apenas um Mestre autorizado pode reviver personagens.");
@@ -415,7 +417,8 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
   const snap = await getDoc(ref);
   if (!snap.exists()) throw new Error("Personagem não encontrado.");
   const char = snap.data();
-  const level = Math.max(0, Math.min(9, Number(restoreLevel) || 0));
+  const parsedLevel = Number(restoreLevel);
+  const level = Number.isFinite(parsedLevel) ? Math.max(0, Math.min(10, parsedLevel)) : 10;
   const event = isDead
     ? { type: "death", at: Date.now(), by: user.uid }
     : { type: "revival", at: Date.now(), by: user.uid, restoredHealth: level };
@@ -426,9 +429,16 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
   };
   if (!isDead) {
     updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
+    // A character who died from total assimilation must also leave that
+    // terminal threshold, otherwise the next render marks them dead again.
+    updates.determinacaoAssimilacao = {
+      ...(char.determinacaoAssimilacao || {}),
+      determinacao: 10,
+      assimilacao: 0
+    };
   }
   await updateDoc(ref, updates);
-  return true;
+  return { ...char, ...updates };
 }
 
 // Save/Update Character Data
