@@ -25,6 +25,7 @@ let lastRenderedCharacterSignature = null;
 let isSaving = false;
 let currentAuthMode = "login"; // "login" | "register"
 let justRegistered = false;
+let authActionInProgress = false;
 let currentMutFilterCat = "";
 let pendingPhotoDataUrl = null;
 let selectedDieSides = 12;
@@ -1156,11 +1157,12 @@ function setupEventListeners() {
   // Login / Register Form Submission
   DOM.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (authActionInProgress) return;
+
     const email = DOM.loginEmailInput.value.trim();
-    const pass = DOM.loginPasswordInput.value.trim();
+    const pass = DOM.loginPasswordInput.value;
     if (!email || !pass) return;
 
-    // Save or clear remembered login email
     try {
       if (DOM.chkRememberLogin && DOM.chkRememberLogin.checked) {
         localStorage.setItem("rpg_saved_login_email", email);
@@ -1170,6 +1172,12 @@ function setupEventListeners() {
     } catch (e) { }
 
     if (DOM.loginErrorMsg) DOM.loginErrorMsg.style.display = "none";
+    authActionInProgress = true;
+    if (DOM.btnLoginSubmit) {
+      DOM.btnLoginSubmit.disabled = true;
+      DOM.btnLoginSubmit.textContent = "Aguarde...";
+    }
+    if (DOM.btnGoogleLogin) DOM.btnGoogleLogin.disabled = true;
 
     try {
       if (currentAuthMode === "register") {
@@ -1177,11 +1185,12 @@ function setupEventListeners() {
         const userData = await registerUser(email, pass);
         if (DOM.loginErrorMsg) {
           DOM.loginErrorMsg.textContent = userData?.verificationEmailSent === false
-            ? "Conta criada e salva! Porém, não conseguimos enviar o e-mail de verificação agora. Tente reenviar mais tarde ou verifique a pasta de spam. Seu perfil permanece como Jogador até a confirmação do e-mail."
-            : "Conta criada e salva! Enviamos um link de verificação para seu e-mail. Confirme o endereço e depois entre novamente. Os e-mails autorizados só recebem o perfil de Mestre após a verificação.";
+            ? "Conta criada e salva! Porém, o e-mail de verificação não foi enviado. Você ainda pode entrar, mas confirme o endereço para liberar as permissões especiais."
+            : "Conta criada e salva! Enviamos um link de verificação. Confirme o endereço e entre novamente para atualizar suas permissões.";
           DOM.loginErrorMsg.style.display = "block";
         }
       } else {
+        justRegistered = false;
         await loginUser(email, pass);
       }
     } catch (err) {
@@ -1192,19 +1201,29 @@ function setupEventListeners() {
       } else {
         alert(err.message);
       }
+    } finally {
+      authActionInProgress = false;
+      if (DOM.btnLoginSubmit) {
+        DOM.btnLoginSubmit.disabled = false;
+        DOM.btnLoginSubmit.innerHTML = currentAuthMode === "register"
+          ? '<i class="fa-solid fa-user-plus"></i> Criar Conta'
+          : '<i class="fa-solid fa-right-to-bracket"></i> Entrar com E-mail e Senha';
+      }
+      if (DOM.btnGoogleLogin) DOM.btnGoogleLogin.disabled = false;
     }
   });
 
   // Google Login / Registration Button Listener
   if (DOM.btnGoogleLogin) {
     DOM.btnGoogleLogin.addEventListener("click", async () => {
+      if (authActionInProgress) return;
+      authActionInProgress = true;
       if (DOM.loginErrorMsg) DOM.loginErrorMsg.style.display = "none";
+      if (DOM.btnGoogleLogin) DOM.btnGoogleLogin.disabled = true;
+      if (DOM.btnLoginSubmit) DOM.btnLoginSubmit.disabled = true;
+
       try {
-        if (currentAuthMode === "register") {
-          justRegistered = true;
-        } else {
-          justRegistered = false;
-        }
+        justRegistered = currentAuthMode === "register";
         await loginWithGoogle();
       } catch (err) {
         justRegistered = false;
@@ -1212,6 +1231,10 @@ function setupEventListeners() {
           DOM.loginErrorMsg.textContent = err.message;
           DOM.loginErrorMsg.style.display = "block";
         }
+      } finally {
+        authActionInProgress = false;
+        if (DOM.btnGoogleLogin) DOM.btnGoogleLogin.disabled = false;
+        if (DOM.btnLoginSubmit) DOM.btnLoginSubmit.disabled = false;
       }
     });
   }
