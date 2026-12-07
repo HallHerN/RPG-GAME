@@ -44,6 +44,7 @@ export function isMestreUserEmail(email) {
 let authStateCallback = null;
 let characterSyncCallback = null;
 let characterListCallback = null;
+const allCharactersCache = new Map();
 // Invalidates pending async work whenever Firebase reports a new auth state.
 let authStateVersion = 0;
 
@@ -339,13 +340,16 @@ export function subscribeToCharacterList(callback) {
   const isVerifiedMaster = isMestreUserEmail(user.email) && user.emailVerified === true;
   // Jogadores consultam apenas os próprios personagens. Mestres verificados
   // podem consultar a coleção completa, conforme as regras do Firestore.
-  const charactersQuery = isVerifiedMaster
-    ? collection(db, "characters")
-    : query(collection(db, "characters"), where("userId", "==", user.uid));
+  // Todos os usuários autenticados podem listar fichas para visualização.
+  const charactersQuery = collection(db, "characters");
 
   characterListUnsubscribe = onSnapshot(charactersQuery, (snapshot) => {
     const list = [];
-    snapshot.forEach(docSnap => list.push({ ...docSnap.data(), id: docSnap.id }));
+    snapshot.forEach(docSnap => {
+      const character = { ...docSnap.data(), id: docSnap.id };
+      list.push(character);
+      allCharactersCache.set(docSnap.id, character);
+    });
     callback(list);
   }, (err) => {
     console.error("Erro ao carregar personagens do Firestore:", err);
@@ -509,6 +513,15 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
 // Save/Update Character Data
 export async function updateCharacterData(characterData) {
   if (!characterData || !characterData.id) return;
+  if (useFirebase && db) {
+    const user = auth?.currentUser;
+    if (!user) throw new Error("Entre novamente para editar a ficha.");
+    const master = user.emailVerified === true && isMestreUserEmail(user.email);
+    const target = allCharactersCache.get(characterData.id);
+    if (!master && target?.userId !== user.uid) {
+      throw new Error("Você pode visualizar esta ficha, mas somente o dono ou o Mestre pode modificá-la.");
+    }
+  }
   saveLocalCharacter(characterData);
 
   if (useFirebase && db) {
