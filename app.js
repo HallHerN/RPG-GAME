@@ -19,6 +19,7 @@ let currentCharacter = { ...defaultCharacter };
 let currentUser = null; // { id, email, name, role: 'mestre'|'editor'|'jogador', characterId: string }
 let initialScreenReady = false;
 let allCharacters = [];
+let characterListLoadError = null;
 let activeCharacterId = defaultCharacter.id;
 let activeCharacterSubscriptionId = null;
 let lastRenderedCharacterSignature = null;
@@ -430,8 +431,16 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (DOM.loginDbStatusText) DOM.loginDbStatusText.textContent = statusMessage;
   });
 
-  subscribeToCharacterList((list) => {
-    allCharacters = list;
+  subscribeToCharacterList((list, error = null) => {
+    if (error) {
+      // Keep the last successful list visible instead of replacing it with an
+      // empty state when Firestore reports a permission or network failure.
+      characterListLoadError = error;
+      console.error("Falha ao carregar a lista de personagens:", error);
+    } else {
+      allCharacters = Array.isArray(list) ? list : [];
+      characterListLoadError = null;
+    }
     if (currentUser) {
       handleUserSessionState();
     }
@@ -619,8 +628,20 @@ function renderCharacterDropdown() {
 function renderMestrePanel() {
   DOM.mestrePanelGrid.innerHTML = "";
 
+  if (characterListLoadError) {
+    const warning = document.createElement("p");
+    warning.className = "mestre-list-error";
+    warning.style.cssText = "color:#ff9aa8; grid-column:1/-1; text-align:center; padding:14px; border:1px solid rgba(255,90,110,.45); border-radius:8px; background:rgba(120,10,28,.18);";
+    warning.textContent = characterListLoadError.code === "permission-denied"
+      ? "O Firestore negou a leitura da lista de personagens. Verifique as regras de leitura da coleção characters para a conta de Mestre."
+      : "Não foi possível atualizar a lista de personagens. Verifique a conexão e tente novamente.";
+    DOM.mestrePanelGrid.appendChild(warning);
+  }
+
   if (!allCharacters || allCharacters.length === 0) {
-    DOM.mestrePanelGrid.innerHTML = "<p style='color:#aaa; grid-column: 1 / -1; text-align: center; padding: 20px;'>Nenhum personagem cadastrado no momento.</p>";
+    if (!characterListLoadError) {
+      DOM.mestrePanelGrid.innerHTML = "<p style='color:#aaa; grid-column: 1 / -1; text-align: center; padding: 20px;'>Nenhum personagem cadastrado no momento.</p>";
+    }
     return;
   }
 
@@ -1349,17 +1370,31 @@ function setupEventListeners() {
     const reviveBtn = e.target.closest(".btn-revive-character");
     if (reviveBtn) {
       const charId = reviveBtn.getAttribute("data-char-id");
-      const answer = prompt("Defina a quantidade de marcadores em cada contador após a revivificação (0 a 9):", "0");
+      const answer = prompt("Quantas gotas de saúde deseja restaurar em cada trilho? (0 a 10):", "10");
       if (answer === null) return;
       const restoreLevel = Number(answer);
-      if (!Number.isInteger(restoreLevel) || restoreLevel < 0 || restoreLevel > 9) {
-        alert("Informe um valor inteiro entre 0 e 9.");
+      if (!Number.isInteger(restoreLevel) || restoreLevel < 0 || restoreLevel > 10) {
+        alert("Informe um valor inteiro entre 0 e 10.");
         return;
       }
+      reviveBtn.disabled = true;
       try {
-        await setCharacterDeathState(charId, false, restoreLevel);
+        const revivedCharacter = await setCharacterDeathState(charId, false, restoreLevel);
+        // Update the master panel immediately; the Firestore listener will
+        // subsequently confirm the same state for every connected user.
+        allCharacters = allCharacters.map(character =>
+          character.id === charId ? revivedCharacter : character
+        );
+        if (activeCharacterId === charId) {
+          currentCharacter = revivedCharacter;
+          lastRenderedCharacterSignature = JSON.stringify(revivedCharacter);
+          renderAll();
+        }
         renderMestrePanel();
-      } catch (error) { alert(error.message); }
+      } catch (error) {
+        reviveBtn.disabled = false;
+        alert(error.message);
+      }
       return;
     }
     const viewBtn = e.target.closest(".btn-mestre-view-char");
