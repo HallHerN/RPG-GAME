@@ -693,13 +693,13 @@ function renderMestrePanel() {
           <span class="mestre-stat-pill" title="Pressão Acumulada" style="color: ${pressaoStatus.sucumbiu ? '#ff2244' : '#ff8595'}; border-color: #821428;">⚠️ Pressão: ${pressaoStatus.totalC}/10 C</span>
         </div>
 
-        <div style="display: flex; gap: 8px; margin-top: auto;">
-          <button class="btn-gold btn-mestre-view-char" data-char-id="${char.id}" style="flex: 1;">
+        <div class="mestre-card-actions">
+          <button type="button" class="btn-gold btn-mestre-view-char mestre-action-btn" data-char-id="${char.id}">
             <i class="fa-solid fa-id-card"></i> Visualizar
           </button>
-          ${isDead && isMestre ? `<button type="button" class="btn-revive-character" data-char-id="${char.id}" data-char-name="${name}" data-restore-level="10" aria-label="Reviver ${name} com 10 gotas em cada trilho"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
+          ${isDead && isMestre ? `<button type="button" class="btn-revive-character mestre-action-btn" data-char-id="${char.id}" data-char-name="${name}" data-restore-level="10" aria-label="Reviver ${name} com 10 gotas em cada trilho"><i class="fa-solid fa-heart-pulse"></i> Reviver</button>` : ""}
           ${isMestre ? `
-          <button class="btn-danger btn-mestre-delete-char" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
+          <button class="btn-danger btn-mestre-delete-char mestre-action-btn" data-char-id="${char.id}" data-char-name="${name}" title="Apagar Personagem">
             <i class="fa-solid fa-trash-can"></i> Apagar
           </button>` : ''}
         </div>
