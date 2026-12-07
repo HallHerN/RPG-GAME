@@ -10,7 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, onSnapshot, query, where, writeBatch
+  collection, onSnapshot, query, where
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { defaultCharacter, sampleCharactersList, sampleUsers } from "./data-defaults.js";
 
@@ -136,6 +136,80 @@ function saveRegisteredUserLocal(userData) {
   }
 }
 
+// Reuse one profile bootstrap per UID so registration and the auth observer
+// never race to create/update the same Firestore document.
+const userProfileTasks = new Map();
+
+async function ensureUserProfile(firebaseUser) {
+  const uid = firebaseUser?.uid;
+  if (!uid) throw new Error("A sessão do Firebase não contém um UID válido.");
+
+  const pending = userProfileTasks.get(uid);
+  if (pending) return pending;
+
+  const task = (async () => {
+    await firebaseUser.reload();
+    await firebaseUser.getIdToken(true);
+
+    const cleanEmail = (firebaseUser.email || "").trim().toLowerCase();
+    const verifiedMaster = firebaseUser.emailVerified === true && isMestreUserEmail(cleanEmail);
+    const role = verifiedMaster ? "mestre" : "jogador";
+    const permissions = verifiedMaster ? ["mestre", "admin", "all"] : ["jogador", "edit_character"];
+    const knownUser = findRegisteredUserByEmail(cleanEmail);
+    const rawName = firebaseUser.displayName || knownUser?.name ||
+      (cleanEmail ? cleanEmail.split("@")[0] : "Usuário");
+    const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+    const userRef = doc(db, "users", uid);
+    const snapshot = await getDoc(userRef);
+
+    if (snapshot.exists()) {
+      const existing = snapshot.data();
+      const updates = {};
+      if (existing.role !== role) updates.role = role;
+      if (JSON.stringify(existing.permissoes || []) !== JSON.stringify(permissions)) {
+        updates.permissoes = permissions;
+      }
+      if (!existing.name && formattedName) updates.name = formattedName;
+      if (existing.email !== cleanEmail && cleanEmail) updates.email = cleanEmail;
+
+      if (Object.keys(updates).length) await updateDoc(userRef, updates);
+
+      return {
+        ...existing,
+        ...updates,
+        id: uid,
+        email: cleanEmail,
+        name: existing.name || formattedName,
+        role,
+        permissoes: permissions,
+        isExistingUser: true
+      };
+    }
+
+    // Stable creation time avoids a second auth observer turning a concurrent
+    // profile bootstrap into a conflicting update.
+    const createdAt = Date.parse(firebaseUser.metadata?.creationTime || "") || Date.now();
+    const userData = {
+      id: uid,
+      email: cleanEmail,
+      name: formattedName,
+      role,
+      permissoes: permissions,
+      characterId: null,
+      createdAt
+    };
+    await setDoc(userRef, userData);
+    return { ...userData, isExistingUser: false };
+  })();
+
+  userProfileTasks.set(uid, task);
+  try {
+    return await task;
+  } finally {
+    if (userProfileTasks.get(uid) === task) userProfileTasks.delete(uid);
+  }
+}
+
 // Initialize Database connection
 export async function initDatabase(onStatusUpdate) {
   try {
@@ -147,103 +221,42 @@ export async function initDatabase(onStatusUpdate) {
     if (onStatusUpdate) onStatusUpdate("firebase", "Conectado ao Firebase Firestore (Tempo Real)");
 
     onAuthStateChanged(auth, async (user) => {
-      // Firestore reads/writes below are asynchronous. A newer auth event
-      // (logout or account switch) must invalidate this callback so an older
-      // session can never overwrite the current user's local state.
       const eventVersion = ++authStateVersion;
+      const isCurrentAuthEvent = () =>
+        eventVersion === authStateVersion &&
+        (!user || auth?.currentUser?.uid === user.uid);
 
-      if (user) {
-        const isCurrentAuthEvent = () =>
-          eventVersion === authStateVersion &&
-          auth?.currentUser?.uid === user.uid;
+      if (!user) {
+        localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
+        if (authStateCallback) authStateCallback(null);
+        if (characterListCallback) subscribeToCharacterList(characterListCallback);
+        return;
+      }
 
-        const userDocRef = doc(db, "users", user.uid);
-        let userSnap = null;
-        try {
-          userSnap = await getDoc(userDocRef);
-        } catch (e) {
-          console.warn("Error checking user doc:", e);
-        }
-
-        // Do not continue processing data fetched for a previous account.
+      try {
+        const userData = await ensureUserProfile(user);
         if (!isCurrentAuthEvent()) return;
 
-        let userData = null;
-        const userEmailClean = user.email ? user.email.toLowerCase() : "";
-        // O papel de Mestre só é concedido após verificação do e-mail e
-        // quando o endereço pertence à lista fixa de Mestres autorizados.
-        const isMestreEmail = isMestreUserEmail(userEmailClean) && user.emailVerified === true;
-        const matchedSample = findRegisteredUserByEmail(userEmailClean);
-        const permissoesList = isMestreEmail ? ["mestre", "admin", "all"] : ["jogador", "edit_character"];
-
-        if (userSnap && userSnap.exists()) {
-          userData = userSnap.data();
-          userData.isExistingUser = true;
-          let needsUpdate = false;
-          const updates = {};
-
-          const expectedRole = isMestreEmail ? "mestre" : "jogador";
-          if (userData.role !== expectedRole) {
-            userData.role = expectedRole;
-            updates.role = expectedRole;
-            needsUpdate = true;
-          }
-          if (JSON.stringify(userData.permissoes || []) !== JSON.stringify(permissoesList)) {
-            userData.permissoes = permissoesList;
-            updates.permissoes = permissoesList;
-            needsUpdate = true;
-          }
-          if (!userData.email && userEmailClean) {
-            userData.email = userEmailClean;
-            updates.email = userEmailClean;
-            needsUpdate = true;
-          }
-          if (needsUpdate) {
-            if (!isCurrentAuthEvent()) return;
-            try {
-              await updateDoc(userDocRef, updates);
-            } catch (e) {
-              console.error("Error updating user doc:", e);
-            }
-            if (!isCurrentAuthEvent()) return;
-          }
-        } else {
-          // Automatic DB registration for Google Login or authenticated Firebase users
-          const rawName = user.displayName || (matchedSample ? matchedSample.name : (userEmailClean ? userEmailClean.split('@')[0] : "Usuário"));
-          const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
-
-          userData = {
-            id: user.uid,
-            email: userEmailClean,
-            name: formattedName,
-            role: isMestreEmail ? "mestre" : "jogador",
-            permissoes: permissoesList,
-            characterId: matchedSample ? matchedSample.characterId : null,
-            createdAt: Date.now(),
-            isExistingUser: false
-          };
-
-          try {
-            await setDoc(userDocRef, userData, { merge: true });
-          } catch (e) {
-            console.error("Error creating user doc in Firestore:", e);
-          }
-          if (!isCurrentAuthEvent()) return;
-        }
-
-        // Final guard also protects localStorage and UI callbacks from stale
-        // auth events that completed after logout or another account login.
-        if (!isCurrentAuthEvent()) return;
         saveRegisteredUserLocal(userData);
         localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
         if (authStateCallback) authStateCallback(userData);
         if (characterListCallback) subscribeToCharacterList(characterListCallback);
-      } else {
-        localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
-        if (authStateCallback) authStateCallback(null);
-        if (characterListCallback) subscribeToCharacterList(characterListCallback);
+      } catch (error) {
+        if (!isCurrentAuthEvent()) return;
+        console.error("Não foi possível sincronizar o perfil do usuário:", {
+          code: error?.code || "unknown",
+          message: error?.message || String(error),
+          uid: user.uid,
+          projectId: firebaseConfig.projectId
+        });
+        if (authStateCallback) {
+          authStateCallback({
+            error: "Sua conta foi autenticada, mas o perfil não pôde ser preparado no Firestore. Saia, entre novamente e, se o erro continuar, avise o Mestre.",
+            authUid: user.uid
+          });
+        }
       }
-    });
+    });;
 
   } catch (err) {
     console.warn("Firebase execution failed, utilizing LocalStorage Mode.", err);
@@ -514,12 +527,34 @@ export async function updateUserCharacterId(userId, characterId) {
 
 // Create new character
 export async function createNewCharacter(name, userId, details = {}) {
-  const newId = "char_" + Date.now();
+  const newId = "char_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
   const characterDefaults = JSON.parse(JSON.stringify(defaultCharacter));
+  const signedInUser = auth?.currentUser || null;
+  const requestedOwnerId = String(userId || "");
+  const isUnassignedNpc = requestedOwnerId.startsWith("npc_unassigned_");
+
+  if (useFirebase && db && !signedInUser) {
+    throw new Error("Sua sessão expirou. Entre novamente antes de criar o personagem.");
+  }
+
+  let ownerId = requestedOwnerId || ("user_" + Date.now());
+  if (useFirebase && db) {
+    if (isUnassignedNpc) {
+      const isVerifiedMaster = signedInUser.emailVerified === true &&
+        isMestreUserEmail(signedInUser.email);
+      if (!isVerifiedMaster) {
+        throw new Error("Somente um Mestre com e-mail verificado pode criar personagens independentes.");
+      }
+    } else {
+      // Use the Firebase-authenticated UID, never a stale local profile id.
+      ownerId = signedInUser.uid;
+    }
+  }
+
   const newChar = {
     ...characterDefaults,
     id: newId,
-    userId: userId || "user_" + Date.now(),
+    userId: ownerId,
     userName: name,
     saude: { ...characterDefaults.saude },
     saudeModelo: 3,
@@ -540,68 +575,53 @@ export async function createNewCharacter(name, userId, details = {}) {
     mutacoes: [],
     pressaoAcumulada: 0,
     testesAssimilacao: [],
-    assimilacoes: { ...characterDefaults.assimilacoes },
+    assimilacoes: JSON.parse(JSON.stringify(characterDefaults.assimilacoes)),
     createdAt: Date.now(),
     updatedAt: Date.now()
   };
 
-  // Do not report success or write a local "ghost" character until the
-  // Firestore write (and the user-character link, when applicable) commits.
   if (useFirebase && db) {
-    if (!auth?.currentUser) {
-      throw new Error("Sua sessão expirou. Entre novamente antes de criar o personagem.");
-    }
-
     try {
-      const batch = writeBatch(db);
-      batch.set(doc(db, "characters", newId), newChar);
-
-      // NPCs created by the Mestre are intentionally left unassigned.
-      if (userId && !String(userId).startsWith("npc_unassigned_")) {
-        // Firestore rules permit players to update only characterId on
-        // their own user profile. Do not include updatedAt here: that extra
-        // field makes the entire atomic batch fail with permission-denied.
-        batch.set(doc(db, "users", userId), {
-          characterId: newId
-        }, { merge: true });
-      }
-
-      await batch.commit();
+      // Player list is queried by characters.userId. A separate write to
+      // users/{uid}.characterId is not required and cannot block this save.
+      await setDoc(doc(db, "characters", newId), newChar);
     } catch (error) {
-      console.error("Failed creating character in Firestore:", {
+      console.error("Falha ao criar documento do personagem:", {
+        stage: "characters/create",
         code: error?.code || "unknown",
         message: error?.message || String(error),
-        userId,
+        authUid: signedInUser.uid,
+        requestedOwnerId,
+        actualOwnerId: ownerId,
         projectId: firebaseConfig.projectId
       });
       if (error?.code === "permission-denied") {
-        throw new Error("O Firestore recusou a gravação. A conta pode não ter um perfil de usuário válido ou as regras publicadas ainda não permitem vincular o personagem. Entre novamente e, se persistir, avise o Mestre.");
+        throw new Error("O Firebase recusou a criação da ficha. A sessão ativa não corresponde ao proprietário ou as regras de criação de personagens ainda não estão publicadas no projeto ollert-645b9.");
       }
-      throw new Error("Não foi possível salvar o personagem no banco de dados. Verifique sua conexão e tente novamente.");
+      throw new Error("Não foi possível gravar a ficha no Firestore. Verifique a conexão e tente novamente.");
     }
   }
 
-  // Local cache is updated only after the remote transaction succeeds.
   saveLocalCharacter(newChar);
 
-  if (userId) {
+  if (ownerId && !isUnassignedNpc) {
     try {
       const localUserStr = localStorage.getItem(LOCAL_STORAGE_KEY_USER);
       if (localUserStr) {
         const localUser = JSON.parse(localUserStr);
-        if (localUser.id === userId) {
+        if (localUser.id === ownerId) {
           localUser.characterId = newId;
           localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(localUser));
         }
       }
       const localUsers = JSON.parse(localStorage.getItem("rpg_registered_users_v2")) || [];
-      const index = localUsers.findIndex(user => user.id === userId);
+      const index = localUsers.findIndex(user => user.id === ownerId);
       if (index >= 0) {
         localUsers[index].characterId = newId;
         localStorage.setItem("rpg_registered_users_v2", JSON.stringify(localUsers));
       }
     } catch (error) {
-      console.warn("Could not update local user cache:", error);
+      console.warn("Não foi possível atualizar o cache local do usuário:", error);
     }
   }
 
@@ -611,85 +631,48 @@ export async function createNewCharacter(name, userId, details = {}) {
 // Register User with Email/Password as Jogador
 export async function registerUser(email, password) {
   const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) throw new Error("Informe um e-mail válido.");
+  if (!password || password.length < 6) throw new Error("A senha deve conter no mínimo 6 caracteres.");
 
-  const exists = await checkUserExistsByEmail(cleanEmail);
-  if (exists) {
-    throw new Error("Já existe uma conta vinculada a este e-mail. Por favor, acesse a aba 'Entrar' para fazer login.");
+  if (!useFirebase || !auth || !db) {
+    throw new Error("O Firebase não está conectado. O cadastro não foi salvo; atualize a página e tente novamente.");
   }
 
-  // Durante o cadastro o e-mail ainda não está verificado; portanto,
-  // nenhuma conta recebe privilégios de Mestre neste momento.
-  const isMestreEmail = false;
-  const permissoesList = ["jogador", "edit_character"];
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+    const user = credential.user;
 
-  if (useFirebase && auth) {
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-      const user = cred.user;
-      const userName = cleanEmail.split('@')[0];
-      const formattedName = userName.charAt(0).toUpperCase() + userName.slice(1);
-      const userData = {
-        id: user.uid,
-        email: cleanEmail,
-        name: formattedName,
-        role: isMestreEmail ? "mestre" : "jogador",
-        permissoes: permissoesList,
-        characterId: null,
-        createdAt: Date.now(),
-        isExistingUser: false
-      };
-
-      // Persist the account profile before sending verification. Email delivery
-      // can fail or be rate-limited; that must not leave a valid Auth account
-      // without the Firestore profile required by the game.
-      const userDocRef = doc(db, "users", user.uid);
-      await setDoc(userDocRef, userData, { merge: true });
-      saveRegisteredUserLocal(userData);
-      localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
-      if (authStateCallback) authStateCallback(userData);
-
-      try {
-        await sendEmailVerification(user);
-        userData.verificationEmailSent = true;
-      } catch (verificationError) {
-        console.warn("Conta criada, mas o e-mail de verificação não foi enviado:", verificationError);
-        userData.verificationEmailSent = false;
-        userData.verificationEmailError = verificationError?.code || "verification-email-failed";
-      }
-      return userData;
-    } catch (err) {
-      if (err.code === 'auth/email-already-in-use') {
-        throw new Error("Já existe uma conta vinculada a este e-mail. Por favor, acesse a aba 'Entrar' para fazer login.");
-      } else if (err.code === 'auth/weak-password') {
-        throw new Error("A senha deve conter no mínimo 6 caracteres.");
-      } else if (err.code === 'auth/invalid-email') {
-        throw new Error("Formato de e-mail inválido.");
-      }
-      throw new Error(`Erro ao criar conta: ${err.message}`);
-    }
-  } else {
-    // Local mode registration fallback
-    const localUsers = JSON.parse(localStorage.getItem("rpg_registered_users_v2")) || [];
-    const existing = localUsers.find(u => u.email.toLowerCase() === cleanEmail) || findRegisteredUserByEmail(cleanEmail);
-    if (existing) {
-      throw new Error("Este e-mail já está cadastrado no sistema.");
-    }
-    const newUid = "user_jogador_" + Date.now();
-    const userName = cleanEmail.split('@')[0];
-    const formattedName = userName.charAt(0).toUpperCase() + userName.slice(1);
-    const userData = {
-      id: newUid,
-      email: cleanEmail,
-      name: formattedName,
-      role: isMestreEmail ? "mestre" : "jogador",
-      permissoes: permissoesList,
-      characterId: null,
-      createdAt: Date.now()
-    };
+    // Shares the same profile setup as onAuthStateChanged, avoiding concurrent
+    // setDoc writes to users/{uid} during a brand-new registration.
+    const userData = await ensureUserProfile(user);
     saveRegisteredUserLocal(userData);
     localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
     if (authStateCallback) authStateCallback(userData);
+
+    try {
+      await sendEmailVerification(user);
+      userData.verificationEmailSent = true;
+    } catch (verificationError) {
+      console.warn("Conta criada, mas o e-mail de verificação não foi enviado:", verificationError);
+      userData.verificationEmailSent = false;
+      userData.verificationEmailError = verificationError?.code || "verification-email-failed";
+    }
+
     return userData;
+  } catch (error) {
+    if (error.code === "auth/email-already-in-use") {
+      throw new Error("Já existe uma conta vinculada a este e-mail. Acesse a aba Entrar.");
+    }
+    if (error.code === "auth/weak-password") {
+      throw new Error("A senha deve conter no mínimo 6 caracteres.");
+    }
+    if (error.code === "auth/invalid-email") {
+      throw new Error("Formato de e-mail inválido.");
+    }
+    if (error.code === "permission-denied") {
+      throw new Error("O Firebase criou a conta, mas recusou a criação do perfil. Confira as regras de users no projeto ollert-645b9.");
+    }
+    throw new Error(`Erro ao criar conta: ${error.message || "falha desconhecida"}`);
   }
 }
 
