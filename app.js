@@ -442,10 +442,46 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 });
 
-function revealInitialScreen() {
-  if (initialScreenReady) return;
-  initialScreenReady = true;
-  document.documentElement.classList.remove("auth-pending");
+let initialScreenRevealPromise = null;
+
+async function revealInitialScreen() {
+  if (initialScreenReady || initialScreenRevealPromise) return initialScreenRevealPromise;
+  initialScreenRevealPromise = (async () => {
+    // Let browser fonts settle before exposing the page to avoid text reflow.
+    if (document.fonts?.ready) {
+      await Promise.race([
+        document.fonts.ready.catch(() => {}),
+        new Promise(resolve => window.setTimeout(resolve, 900))
+      ]);
+    }
+
+    // Decode only images already participating in the visible character screen.
+    const visibleImages = [...document.querySelectorAll("#app-screen img")]
+      .filter(img => img.getAttribute("src") && img.getBoundingClientRect().width > 0);
+    await Promise.race([
+      Promise.all(visibleImages.map(img => {
+        if (img.complete) return Promise.resolve();
+        if (typeof img.decode === "function") return img.decode().catch(() => {});
+        return new Promise(resolve => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      })),
+      new Promise(resolve => window.setTimeout(resolve, 1100))
+    ]);
+
+    // Two paint frames allow CSS, font metrics and decoded images to settle.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    initialScreenReady = true;
+    document.documentElement.classList.remove("auth-pending");
+    document.documentElement.classList.add("app-layout-ready");
+  })().catch(error => {
+    console.warn("[UI] Não foi possível aguardar todos os recursos visuais:", error);
+    initialScreenReady = true;
+    document.documentElement.classList.remove("auth-pending");
+    document.documentElement.classList.add("app-layout-ready");
+  });
+  return initialScreenRevealPromise;
 }
 
 // UI & AUTHENTICATION SESSION STATE MANAGEMENT
