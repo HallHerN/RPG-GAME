@@ -371,7 +371,11 @@ function showScreen(screenName) {
       DOM.gmNpcCreationNotice.style.display = isMestre ? "flex" : "none";
     }
     if (DOM.btnCancelCreation) {
-      DOM.btnCancelCreation.style.display = (isMestre || (currentCharacter && currentCharacter.id)) ? "block" : "none";
+      const canReturnToSheet = isMestre || Boolean(currentCharacter && currentCharacter.id);
+      DOM.btnCancelCreation.style.display = "inline-flex";
+      DOM.btnCancelCreation.innerHTML = canReturnToSheet
+        ? '<i class="fa-solid fa-arrow-left"></i> Voltar para a Ficha'
+        : '<i class="fa-solid fa-right-from-bracket"></i> Sair e voltar ao Login';
     }
   }
 
@@ -458,19 +462,6 @@ function handleUserSessionState() {
     loadActiveCharacter(null);
     showScreen("login");
     if (DOM.loginErrorMsg) DOM.loginErrorMsg.style.display = "none";
-    return;
-  }
-
-  // If user attempted to REGISTER ("Criar Conta"), but their user account ALREADY existed:
-  if (currentAuthMode === "register" && currentUser.isExistingUser && justRegistered) {
-    const userEmail = currentUser.email || "este e-mail";
-    justRegistered = false;
-    logoutUser();
-    showScreen("login");
-    if (DOM.loginErrorMsg) {
-      DOM.loginErrorMsg.textContent = `Já existe uma conta vinculada ao e-mail (${userEmail}). Por favor, acesse a aba 'Entrar' para fazer login.`;
-      DOM.loginErrorMsg.style.display = "block";
-    }
     return;
   }
 
@@ -1053,10 +1044,14 @@ function saveCharacterChanges() {
 
 // SETUP EVENT LISTENERS
 function setupEventListeners() {
-  // Cancel Creation Button listener
+  // Always provide a safe way out of the mandatory first-character screen.
   if (DOM.btnCancelCreation) {
-    DOM.btnCancelCreation.addEventListener("click", () => {
-      showScreen("app");
+    DOM.btnCancelCreation.addEventListener("click", async () => {
+      if (currentUser?.role === "mestre" || currentCharacter?.id) {
+        showScreen("app");
+      } else {
+        await logoutUser();
+      }
     });
   }
 
@@ -1100,6 +1095,7 @@ function setupEventListeners() {
 
         if (!isMestre) {
           currentUser.characterId = newChar.id;
+          justRegistered = false;
         }
 
         activeCharacterId = newChar.id;
