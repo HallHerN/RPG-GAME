@@ -773,19 +773,36 @@ export async function registerUser(email, password) {
 
     return userData;
   } catch (error) {
-    if (error.code === "auth/email-already-in-use") {
-      throw new Error("Já existe uma conta vinculada a este e-mail. Acesse a aba Entrar.");
+    const code = error?.code || "unknown";
+    console.error("Falha no cadastro Firebase:", {
+      code,
+      message: error?.message || String(error),
+      projectId: firebaseConfig.projectId,
+      currentUid: auth?.currentUser?.uid || null
+    });
+
+    if (code === "auth/email-already-in-use") {
+      throw new Error("Este e-mail já possui uma conta no Firebase. Tente entrar com a senha cadastrada ou use a recuperação de senha. Se o cadastro anterior foi interrompido, entrar novamente permite tentar concluir o perfil.");
     }
-    if (error.code === "auth/weak-password") {
+    if (code === "auth/weak-password") {
       throw new Error("A senha deve conter no mínimo 6 caracteres.");
     }
-    if (error.code === "auth/invalid-email") {
+    if (code === "auth/invalid-email") {
       throw new Error("Formato de e-mail inválido.");
     }
-    if (error.code === "permission-denied") {
-      throw new Error("O Firebase criou a conta, mas recusou a criação do perfil. Confira as regras de users no projeto ollert-645b9.");
+    if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
+      throw new Error("O Firebase está bloqueando novos cadastros: ative o provedor E-mail/senha em Authentication > Sign-in method no projeto ollert-645b9.");
     }
-    throw new Error(`Erro ao criar conta: ${error.message || "falha desconhecida"}`);
+    if (code === "auth/network-request-failed") {
+      throw new Error("Não foi possível conectar ao Firebase. Verifique a internet, desative bloqueadores/VPN e tente novamente.");
+    }
+    if (code === "auth/too-many-requests") {
+      throw new Error("O Firebase bloqueou temporariamente novas tentativas. Aguarde alguns minutos e tente novamente.");
+    }
+    if (code === "permission-denied" || code === "firestore/permission-denied") {
+      throw new Error("A conta pode ter sido criada no Authentication, mas o Firestore recusou o perfil. Entre com esse mesmo e-mail e senha para tentar sincronizar novamente; se persistir, publique as regras de users no projeto ollert-645b9.");
+    }
+    throw new Error(`Erro ao criar conta no Firebase (${code}): ${error?.message || "falha desconhecida"}`);
   }
 }
 
