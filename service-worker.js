@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Never cache authentication, database, API, private character or user data.
-  if (/\/(?:__\/|api\/|firebase|firestore|auth|users?\/|characters?\/)/i.test(url.pathname)) return;
+  if (/\/(?:__|api|firebase|firestore|auth)(?:\/|$)|\/(?:users?|characters?)\//i.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
