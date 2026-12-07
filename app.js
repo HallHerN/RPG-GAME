@@ -1370,11 +1370,11 @@ function setupEventListeners() {
     const reviveBtn = e.target.closest(".btn-revive-character");
     if (reviveBtn) {
       const charId = reviveBtn.getAttribute("data-char-id");
-      const answer = prompt("Quantas gotas de saúde deseja restaurar em cada trilho? (0 a 10):", "10");
+      const answer = prompt("Quantas gotas de saúde deseja restaurar em cada trilho? (1 a 10):", "10");
       if (answer === null) return;
       const restoreLevel = Number(answer);
-      if (!Number.isInteger(restoreLevel) || restoreLevel < 0 || restoreLevel > 10) {
-        alert("Informe um valor inteiro entre 0 e 10.");
+      if (!Number.isInteger(restoreLevel) || restoreLevel < 1 || restoreLevel > 10) {
+        alert("Informe um valor inteiro entre 1 e 10.");
         return;
       }
       reviveBtn.disabled = true;
