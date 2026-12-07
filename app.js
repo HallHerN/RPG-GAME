@@ -61,6 +61,8 @@ const DOM = {
   pageNewCharPropositoColetivo: document.getElementById("page-new-char-proposito-coletivo"),
   pageNewCharBanner: document.getElementById("page-new-char-banner"),
   pageNewCharPhoto: document.getElementById("page-new-char-photo"),
+  pageNewCharPlayerEmail: document.getElementById("page-new-char-player-email"),
+  gmPlayerAssignment: document.getElementById("gm-player-assignment"),
   btnSubmitPageCreation: document.getElementById("btn-submit-page-creation"),
   btnCancelCreation: document.getElementById("btn-cancel-creation"),
   gmNpcCreationNotice: document.getElementById("gm-npc-creation-notice"),
@@ -372,6 +374,9 @@ function showScreen(screenName) {
   if (screenName === "create-char") {
     if (DOM.gmNpcCreationNotice) {
       DOM.gmNpcCreationNotice.style.display = isMestre ? "flex" : "none";
+    }
+    if (DOM.gmPlayerAssignment) {
+      DOM.gmPlayerAssignment.style.display = isMestre ? "block" : "none";
     }
     if (DOM.btnCancelCreation) {
       const canReturnToSheet = isMestre || Boolean(currentCharacter && currentCharacter.id);
@@ -1148,7 +1153,12 @@ function setupEventListeners() {
           photoUrl: DOM.pageNewCharPhoto ? DOM.pageNewCharPhoto.value.trim() : ""
         };
 
-        const isMestre = currentUser && currentUser.role === "mestre";
+        const isMestre = currentUser && (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email));
+        const playerEmail = isMestre && DOM.pageNewCharPlayerEmail
+          ? DOM.pageNewCharPlayerEmail.value.trim().toLowerCase()
+          : "";
+        if (playerEmail) details.playerEmail = playerEmail;
+        if (!isMestre) details.ownerName = currentUser.name || currentUser.email;
         const ownerUserId = isMestre ? ("npc_unassigned_" + Date.now()) : currentUser.id;
 
         const newChar = await createNewCharacter(name, ownerUserId, details);
@@ -1169,6 +1179,7 @@ function setupEventListeners() {
         if (DOM.pageNewCharPropositoColetivo) DOM.pageNewCharPropositoColetivo.value = "";
         if (DOM.pageNewCharBanner) DOM.pageNewCharBanner.value = "";
         if (DOM.pageNewCharPhoto) DOM.pageNewCharPhoto.value = "";
+        if (DOM.pageNewCharPlayerEmail) DOM.pageNewCharPlayerEmail.value = "";
 
         // Render the confirmed saved character immediately while the live
         // Firestore subscription initializes, then leave the creation screen.
