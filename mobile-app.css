@@ -778,3 +778,157 @@ img, video, canvas, svg { max-width: 100%; }
     font-size: 1.2rem;
   }
 }
+
+
+/* ===== Hotfix: prevent blank vertical gaps while scrolling on mobile/PWA =====
+   The portrait and biography were moved into separate grid items. Older desktop
+   rules left a second empty grid row and percentage heights on the bio column.
+   Use content-sized rows and remove inherited fixed/percentage heights. */
+html, body {
+  height: auto !important;
+  min-height: 100% !important;
+}
+
+#app-screen,
+.app-screen-container,
+.sheet-container,
+.sheet-main-grid,
+.character-identity-grid,
+.character-profile-col,
+.character-summary-col,
+.left-column,
+.right-column {
+  height: auto;
+  min-height: 0;
+}
+
+.sheet-container {
+  display: block;
+}
+
+.character-identity-grid {
+  align-items: start !important;
+  align-content: start !important;
+  grid-auto-rows: max-content !important;
+  grid-template-rows: auto !important;
+}
+
+.character-profile-col {
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start !important;
+}
+
+.character-photo-card {
+  flex: 0 0 auto !important;
+}
+
+.character-summary-col {
+  display: flex !important;
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start !important;
+  align-content: start !important;
+  grid-template-rows: none !important;
+}
+
+.character-bio-card {
+  height: auto !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+  align-self: start !important;
+}
+
+.character-bio-input {
+  height: auto;
+  min-height: 180px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.sheet-main-grid {
+  align-content: start !important;
+  grid-auto-rows: max-content !important;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .character-identity-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    gap: 16px !important;
+  }
+
+  .character-profile-col {
+    width: min(100%, 380px) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+  }
+
+  .character-photo-card {
+    width: min(100%, 300px) !important;
+    height: clamp(250px, 76vw, 340px) !important;
+    max-width: 100% !important;
+  }
+
+  .character-summary-col {
+    display: flex !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .character-bio-card {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .character-bio-input {
+    min-height: 160px !important;
+    max-height: 38vh !important;
+  }
+
+  .sheet-main-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    gap: 18px !important;
+  }
+
+  .left-column, .right-column {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+/* Desktop-site mode on touch phones often reports a 900–1000px CSS viewport.
+   Keep that mode compact and content-sized too, without forcing desktop heights. */
+@media (pointer: coarse) and (min-width: 769px) {
+  .character-identity-grid {
+    grid-template-columns: minmax(210px, 34%) minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: start !important;
+  }
+
+  .character-profile-col {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .character-photo-card {
+    width: 100% !important;
+    height: clamp(250px, 34vw, 340px) !important;
+  }
+
+  .character-summary-col,
+  .character-bio-card {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .character-bio-input {
+    min-height: 180px !important;
+    max-height: 38vh !important;
+  }
+}
