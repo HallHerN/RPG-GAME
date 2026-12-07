@@ -1076,6 +1076,11 @@ function setupEventListeners() {
       }
 
       if (DOM.creationErrorMsg) DOM.creationErrorMsg.style.display = "none";
+      if (DOM.btnSubmitPageCreation) {
+        DOM.btnSubmitPageCreation.disabled = true;
+        DOM.btnSubmitPageCreation.dataset.originalText = DOM.btnSubmitPageCreation.textContent;
+        DOM.btnSubmitPageCreation.textContent = "Salvando personagem...";
+      }
 
       try {
         const details = {
@@ -1109,12 +1114,21 @@ function setupEventListeners() {
         if (DOM.pageNewCharBanner) DOM.pageNewCharBanner.value = "";
         if (DOM.pageNewCharPhoto) DOM.pageNewCharPhoto.value = "";
 
+        // Render the confirmed saved character immediately while the live
+        // Firestore subscription initializes, then leave the creation screen.
+        currentCharacter = newChar;
         loadActiveCharacter(newChar.id);
+        renderAll();
         showScreen("app");
       } catch (err) {
         if (DOM.creationErrorMsg) {
           DOM.creationErrorMsg.textContent = err.message || "Erro ao criar personagem.";
           DOM.creationErrorMsg.style.display = "block";
+        }
+      } finally {
+        if (DOM.btnSubmitPageCreation) {
+          DOM.btnSubmitPageCreation.disabled = false;
+          DOM.btnSubmitPageCreation.textContent = DOM.btnSubmitPageCreation.dataset.originalText || "Criar Personagem";
         }
       }
     });
