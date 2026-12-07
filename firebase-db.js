@@ -148,8 +148,13 @@ async function ensureUserProfile(firebaseUser) {
   if (pending) return pending;
 
   const task = (async () => {
-    await firebaseUser.reload();
-    await firebaseUser.getIdToken(true);
+    const initialEmail = (firebaseUser.email || "").trim().toLowerCase();
+    // Refresh verification claims only for the two reserved Mestre accounts.
+    // Regular players do not need an extra network round-trip at every login.
+    if (isMestreUserEmail(initialEmail)) {
+      await firebaseUser.reload();
+      await firebaseUser.getIdToken(true);
+    }
 
     const cleanEmail = (firebaseUser.email || "").trim().toLowerCase();
     const verifiedMaster = firebaseUser.emailVerified === true && isMestreUserEmail(cleanEmail);
@@ -256,7 +261,7 @@ export async function initDatabase(onStatusUpdate) {
           });
         }
       }
-    });;
+    });
 
   } catch (err) {
     console.warn("Firebase execution failed, utilizing LocalStorage Mode.", err);
