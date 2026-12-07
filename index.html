@@ -42,6 +42,17 @@
       .startup-screen-mark { animation: none; }
     }
   </style>
+  <!-- Preload da estrutura principal para reduzir a montagem progressiva da interface. -->
+  <link rel="preload" href="./styles.css" as="style">
+  <link rel="preload" href="./responsive.css" as="style">
+  <link rel="preload" href="./mobile-app.css?v=20261207-preload" as="style">
+  <link rel="modulepreload" href="./app.js">
+  <link rel="modulepreload" href="./firebase-db.js">
+  <link rel="modulepreload" href="./data-defaults.js">
+  <link rel="modulepreload" href="./mutacoes-data.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
   <title>Limiar Assimilação - Ficha de Personagem</title>
   <!-- Google Fonts -->
   <link rel="stylesheet"
@@ -52,7 +63,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="responsive.css">
   <link rel="stylesheet" href="pwa.css">
-  <link rel="stylesheet" href="mobile-app.css?v=20261207-crossdevice">
+  <link rel="stylesheet" href="mobile-app.css?v=20261207-preload">
 </head>
 
 <body>
