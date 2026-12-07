@@ -616,7 +616,6 @@ export async function registerUser(email, password) {
     try {
       const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
       const user = cred.user;
-      await sendEmailVerification(user);
       const userName = cleanEmail.split('@')[0];
       const formattedName = userName.charAt(0).toUpperCase() + userName.slice(1);
       const userData = {
@@ -626,14 +625,27 @@ export async function registerUser(email, password) {
         role: isMestreEmail ? "mestre" : "jogador",
         permissoes: permissoesList,
         characterId: null,
-        createdAt: Date.now()
+        createdAt: Date.now(),
+        isExistingUser: false
       };
 
+      // Persist the account profile before sending verification. Email delivery
+      // can fail or be rate-limited; that must not leave a valid Auth account
+      // without the Firestore profile required by the game.
       const userDocRef = doc(db, "users", user.uid);
       await setDoc(userDocRef, userData, { merge: true });
       saveRegisteredUserLocal(userData);
       localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
       if (authStateCallback) authStateCallback(userData);
+
+      try {
+        await sendEmailVerification(user);
+        userData.verificationEmailSent = true;
+      } catch (verificationError) {
+        console.warn("Conta criada, mas o e-mail de verificação não foi enviado:", verificationError);
+        userData.verificationEmailSent = false;
+        userData.verificationEmailError = verificationError?.code || "verification-email-failed";
+      }
       return userData;
     } catch (err) {
       if (err.code === 'auth/email-already-in-use') {
