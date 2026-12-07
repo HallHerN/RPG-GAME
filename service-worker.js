@@ -1,4 +1,4 @@
-const CACHE_NAME = "limiar-shell-v5";
+const CACHE_NAME = "limiar-shell-v6";
 const SHELL_URLS = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const SHELL_URLS = [
   "./styles.css",
   "./responsive.css",
   "./pwa.css",
-  "./mobile-app.css?v=20261207-preload",
+  "./mobile-app.css?v=20261207-master-v3",
   "./app.js",
   "./pwa.js",
   "./firebase-db.js",
