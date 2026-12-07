@@ -5112,3 +5112,94 @@ body[data-weather="tempestade"]::before {
 .dice-symbol-legend span{flex:1 1 95px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.06);text-align:center;font-size:.8rem}
 .dice-symbol-health-preview{margin:0;padding:8px 10px;border-left:3px solid #42c990;border-radius:4px;background:rgba(66,201,144,.08);color:#b9f1d8;font-size:.82rem;line-height:1.4}
 .dice-symbol-health-preview.has-health-penalty{border-left-color:#ff596b;background:rgba(255,89,107,.1);color:#ffc1c8}
+
+
+/* Mobile navbar: wrap controls instead of clipping the logout action. */
+@media (max-width: 768px) {
+  .top-navbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+  }
+
+  .top-navbar .brand-section {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .top-navbar .navbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .top-navbar .navbar-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .top-navbar .gm-selector-wrapper {
+    grid-column: 1 / -1;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .top-navbar .character-select-dropdown {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .top-navbar #btn-open-mestre-panel,
+  .top-navbar #btn-create-character {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  .top-navbar .user-profile-badge {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    justify-content: center;
+    padding: 7px 8px;
+  }
+
+  .top-navbar #btn-top-logout {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    white-space: nowrap;
+    margin: 0;
+  }
+}
+
+/* Slightly larger portrait on phones, without forcing desktop dimensions. */
+@media (max-width: 768px) {
+  .character-profile-col {
+    width: min(100%, 400px);
+    height: min(94vw, 400px);
+    min-height: 280px;
+  }
+}
+
+@media (max-width: 420px) {
+  .character-profile-col {
+    width: min(100%, 380px);
+    height: min(94vw, 360px);
+    min-height: 260px;
+  }
+}
