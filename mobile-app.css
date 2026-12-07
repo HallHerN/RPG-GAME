@@ -1,0 +1,419 @@
+/* Limiar Assimilação — responsive app layout
+   Shared by the web version and installed PWA. */
+
+/* Prevent intrinsic content widths from forcing the document wider than the viewport. */
+html { min-width: 0; width: 100%; }
+body { min-width: 0; width: 100%; }
+#app-screen, .app-screen-container, .sheet-container,
+.top-navbar, .navbar-actions, .sheet-main-grid,
+.character-identity-grid, .left-column, .right-column {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, canvas, svg { max-width: 100%; }
+
+/* Tablet, phone, and mobile browsers using "Desktop site" (often report ~980px). */
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
+  body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    font-size: 16px;
+  }
+
+  #app-screen, .app-screen-container {
+    width: 100% !important;
+    align-items: stretch !important;
+  }
+
+  /* Two-line navigation: brand first, controls below. Nothing may be pushed off-screen. */
+  .top-navbar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px max(14px, env(safe-area-inset-left)) !important;
+    overflow: visible !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .top-navbar.hidden { transform: none !important; }
+  .top-navbar .brand-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .top-navbar .brand-logo {
+    max-width: 100%;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.05rem, 2.5vw, 1.4rem);
+    line-height: 1.2;
+  }
+
+  .top-navbar .navbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    gap: 10px;
+  }
+
+  .top-navbar .navbar-actions > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #gm-selector-container {
+    flex: 1 1 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  #character-select {
+    flex: 1 1 160px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #user-profile-badge {
+    flex: 1 1 150px;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* Explicitly reserve space for the logout action and keep it visible. */
+  #btn-top-logout {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 104px;
+    min-height: 46px;
+    padding: 10px 16px !important;
+    white-space: nowrap;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative;
+    inset: auto;
+    z-index: 5;
+  }
+
+  .top-navbar button,
+  .navbar-actions button,
+  .btn-gold, .btn-dark, .btn-danger {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+
+  .sheet-container {
+    width: calc(100% - 20px) !important;
+    max-width: 1020px !important;
+    margin: 12px auto 20px !important;
+    padding: clamp(12px, 2.5vw, 20px) !important;
+    box-sizing: border-box;
+  }
+
+  .sheet-header-banner {
+    height: clamp(120px, 22vw, 190px);
+    margin-bottom: 18px;
+  }
+
+  .character-identity-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .character-profile-col {
+    width: 100%;
+    align-items: center !important;
+  }
+
+  .character-photo-card {
+    width: clamp(180px, 38vw, 250px) !important;
+    height: clamp(180px, 38vw, 250px) !important;
+    max-width: 72vw;
+    margin: 0 auto !important;
+  }
+
+  .character-summary-col,
+  .character-name-box,
+  .character-bio-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .character-name-display {
+    font-size: clamp(2.4rem, 7vw, 3.8rem);
+    overflow-wrap: anywhere;
+  }
+
+  .character-bio-input,
+  .form-control,
+  input, select, textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 1rem;
+  }
+
+  .character-bio-input,
+  textarea.form-control {
+    min-height: 120px;
+    line-height: 1.5;
+  }
+
+  /* Stack the two main columns instead of shrinking both into narrow strips. */
+  .sheet-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    gap: 18px !important;
+    margin-bottom: 22px;
+  }
+
+  .left-column, .right-column, .section-block, .saude-box {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .section-block, .saude-box {
+    padding: clamp(14px, 2.5vw, 20px);
+  }
+
+  .section-header {
+    min-height: 48px;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .section-title {
+    font-size: clamp(1rem, 2.3vw, 1.2rem);
+    line-height: 1.3;
+  }
+
+  .attributes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px;
+  }
+
+  .attribute-card {
+    min-width: 0;
+    padding: 12px 8px;
+  }
+
+  .attribute-name {
+    font-size: clamp(0.82rem, 1.8vw, 1rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .attribute-card button,
+  .health-track button,
+  .saude-box button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .det-ass-track-container {
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .bowtie-track {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .action-buttons-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 10px;
+    padding: 18px 6px 24px;
+    box-sizing: border-box;
+  }
+
+  .action-btn {
+    justify-content: center;
+    min-width: 0;
+    min-height: 54px;
+    padding: 12px 10px;
+    font-size: clamp(0.82rem, 1.8vw, 1rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  /* Keep modals inside the visible mobile viewport and make controls comfortable. */
+  .modal-overlay {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top))
+             max(10px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom))
+             max(10px, env(safe-area-inset-left));
+    box-sizing: border-box;
+  }
+
+  .modal-card, .modal-card.modal-card-wide,
+  .modal-card.modal-card-inventory {
+    width: 100%;
+    max-width: 720px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    box-sizing: border-box;
+    overflow: auto;
+    padding: clamp(14px, 3vw, 22px);
+  }
+
+  .modal-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .modal-actions button,
+  .modal-card button,
+  .modal-card .btn-gold,
+  .modal-card .btn-dark {
+    min-height: 44px;
+  }
+
+  /* Disable expensive effects that can flicker during browser zoom/compositing. */
+  .top-navbar, .sheet-container, .section-block,
+  .modal-card, .modal-overlay {
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+  }
+}
+
+/* Small phones: larger readable type and touch targets, without horizontal scrolling. */
+@media (max-width: 600px), (pointer: coarse) and (max-width: 850px) {
+  html { font-size: 16px; }
+  body { font-size: 16px; }
+
+  .top-navbar { gap: 10px; padding: 12px 10px !important; }
+  .top-navbar .navbar-actions { gap: 8px; }
+
+  .top-navbar .navbar-actions > button,
+  #btn-top-logout {
+    flex: 1 1 calc(50% - 8px) !important;
+    min-width: 0 !important;
+    min-height: 48px;
+    font-size: 0.88rem;
+  }
+
+  #btn-top-logout { flex: 0 0 auto !important; }
+  #user-profile-badge { flex-basis: 100%; }
+
+  .sheet-container {
+    width: calc(100% - 12px) !important;
+    margin: 8px auto 16px !important;
+    padding: 10px !important;
+    border-width: 2px;
+  }
+
+  .sheet-header-banner {
+    height: 120px;
+    margin-bottom: 14px;
+  }
+
+  .character-photo-card {
+    width: clamp(180px, 58vw, 230px) !important;
+    height: clamp(180px, 58vw, 230px) !important;
+  }
+
+  .character-name-display { font-size: clamp(2.3rem, 10vw, 3.1rem); }
+
+  .section-block, .saude-box { padding: 12px; }
+  .section-header { padding: 10px 11px; }
+  .section-title { font-size: 0.98rem; }
+  .attribute-card { padding: 12px 6px; }
+  .attribute-name { font-size: 0.82rem; }
+  .attribute-card button, .saude-box button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .form-control, input, select, textarea {
+    min-height: 46px;
+    padding: 11px 12px;
+    font-size: 16px; /* avoids automatic iOS input zoom */
+  }
+
+  textarea.form-control, textarea {
+    min-height: 130px;
+  }
+
+  .action-buttons-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 16px 2px 22px;
+  }
+
+  .action-btn {
+    min-height: 58px;
+    padding: 12px 7px;
+    font-size: 0.82rem;
+    letter-spacing: 0.2px;
+  }
+
+  .app-screen-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Very narrow devices. */
+@media (max-width: 360px) {
+  .top-navbar .brand-logo { font-size: 0.95rem; }
+  .attributes-grid { gap: 8px; }
+  .attribute-name { font-size: 0.76rem; }
+  .action-btn { font-size: 0.76rem; }
+  .sheet-container { width: calc(100% - 8px) !important; padding: 8px !important; }
+}
+
+/* Respect safe areas and disable hover transforms on touch screens. */
+@media (hover: none) and (pointer: coarse) {
+  .btn-gold:hover, .btn-dark:hover, .btn-danger:hover,
+  .action-btn:hover, .character-photo-card:hover {
+    transform: none !important;
+  }
+  button, .action-btn, select, input, textarea {
+    touch-action: manipulation;
+  }
+}
