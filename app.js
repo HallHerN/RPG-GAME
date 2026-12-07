@@ -6,7 +6,7 @@
 import {
   initDatabase, onUserChange, subscribeToCharacterList, subscribeToCharacter,
   updateCharacterData, createNewCharacter, deleteCharacter, loginUser, registerUser, loginWithGoogle, logoutUser, checkUserExistsByEmail,
-  subscribeToCampaign, updateCampaignAmbience, setCharacterDeathState
+  subscribeToCampaign, updateCampaignAmbience, setCharacterDeathState, isMestreUserEmail
 } from "./firebase-db.js";
 import { defaultCharacter } from "./data-defaults.js";
 import {
@@ -367,7 +367,7 @@ mobileViewportQuery.addEventListener?.('change', () => {
 
 
 function showScreen(screenName) {
-  const isMestre = currentUser && currentUser.role === "mestre";
+  const isMestre = Boolean(currentUser && (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email)));
 
   if (screenName === "create-char") {
     if (DOM.gmNpcCreationNotice) {
@@ -512,7 +512,7 @@ function handleUserSessionState() {
     return;
   }
 
-  const isMestre = currentUser.role === "mestre";
+  const isMestre = currentUser.role === "mestre" || isMestreUserEmail(currentUser.email);
   const roleLabel = isMestre ? "Mestre" : "Jogador";
 
   // Update navbar user profile badge
