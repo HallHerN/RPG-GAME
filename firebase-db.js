@@ -613,6 +613,10 @@ export async function createNewCharacter(name, userId, details = {}) {
   const requestedOwnerId = String(userId || "");
   const isUnassignedNpc = requestedOwnerId.startsWith("npc_unassigned_");
 
+  if (details.playerEmail && (!useFirebase || !db)) {
+    throw new Error("A vinculação por e-mail exige conexão ativa com o Firebase. Nenhum personagem foi criado.");
+  }
+
   if (useFirebase && db && !signedInUser) {
     throw new Error("Sua sessão expirou. Entre novamente antes de criar o personagem.");
   }
