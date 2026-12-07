@@ -1186,25 +1186,10 @@ html, body {
 }
 
 
-/* Master controls: reliable touch targets in the installed mobile PWA. */
+
+/* Keep the master card action layout defined by styles.css; avoid generic flex overrides. */
 @media (max-width: 700px) {
-  .mestre-char-card .mestre-card-body > div[style*="display: flex"] {
-    display: flex !important;
-    flex-wrap: wrap;
-    gap: 8px !important;
-  }
-  .mestre-char-card .mestre-card-body > div[style*="display: flex"] > button {
-    min-height: 44px;
-    min-width: 0;
-    flex: 1 1 100%;
-    touch-action: manipulation;
-    position: relative;
-    z-index: 2;
-    pointer-events: auto;
-  }
-  .mestre-char-card .btn-revive-character {
-    min-height: 48px;
-    font-size: 1rem;
-    font-weight: 700;
-  }
+  .mestre-card-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mestre-card-actions .mestre-action-btn { flex: initial; min-width: 0; width: 100%; }
+  .mestre-card-actions .btn-mestre-view-char { grid-column: 1 / -1; }
 }
