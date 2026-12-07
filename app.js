@@ -1180,7 +1180,9 @@ function setupEventListeners() {
         justRegistered = true;
         await registerUser(email, pass);
         if (DOM.loginErrorMsg) {
-          DOM.loginErrorMsg.textContent = "Conta criada! Enviamos um link de verificação para seu e-mail. Confirme o endereço e depois saia e entre novamente. Os e-mails autorizados só recebem o perfil de Mestre após a verificação.";
+          DOM.loginErrorMsg.textContent = userData?.verificationEmailSent === false
+            ? "Conta criada e salva! Porém, não conseguimos enviar o e-mail de verificação agora. Tente reenviar mais tarde ou verifique a pasta de spam. Seu perfil permanece como Jogador até a confirmação do e-mail."
+            : "Conta criada e salva! Enviamos um link de verificação para seu e-mail. Confirme o endereço e depois entre novamente. Os e-mails autorizados só recebem o perfil de Mestre após a verificação.";
           DOM.loginErrorMsg.style.display = "block";
         }
       } else {
