@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Never cache authentication, database, API, private character or user data.
-  if (/\\/(__\\/|api\\/|firebase|firestore|auth|users?\\/|characters?\\/)/i.test(url.pathname)) return;
+  if (/\/(?:__\/|api\/|firebase|firestore|auth|users?\/|characters?\/)/i.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
@@ -75,7 +75,7 @@ self.addEventListener("fetch", (event) => {
 
   // Static same-origin files: serve cached content immediately and refresh it in
   // the background. The next visit receives the latest successfully downloaded file.
-  if (/\\.(css|js|svg|png|webp|jpg|jpeg|woff2?)$/i.test(url.pathname)) {
+  if (/\.(css|js|svg|png|webp|jpg|jpeg|woff2?)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cachedAsset = await cache.match(request);
