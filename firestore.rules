@@ -50,6 +50,21 @@ service cloud.firestore {
         && allHealthTracksFull(request.resource.data);
     }
 
+    function allHealthTracksEmpty(data) {
+      let health = data.get("saude", {});
+      return health.get("saudavel", 10) <= 0
+        && health.get("escoriacao", 10) <= 0
+        && health.get("laceracao", 10) <= 0
+        && health.get("ferimentos", 10) <= 0
+        && health.get("debilitacao", 10) <= 0
+        && health.get("incapacitacao", 10) <= 0;
+    }
+
+    function assimilationComplete(data) {
+      let determination = data.get("determinacaoAssimilacao", {});
+      return determination.get("assimilacao", 0) >= 10;
+    }
+
     function deathTransitionAllowed() {
       let oldDeath = resource.data.get("death", {});
       let newDeath = request.resource.data.get("death", {});
@@ -58,7 +73,8 @@ service cloud.firestore {
       return wasDead
         ? newDeath == oldDeath
         : (willBeDead
-            ? allHealthTracksFull(request.resource.data)
+            ? (allHealthTracksEmpty(request.resource.data)
+                || assimilationComplete(request.resource.data))
             : newDeath == oldDeath);
     }
 
@@ -67,12 +83,14 @@ service cloud.firestore {
       let newHistory = request.resource.data.get("deathHistory", []);
       let wasDead = resource.data.get("death", {}).get("isDead", false);
       let willBeDead = request.resource.data.get("death", {}).get("isDead", false);
+      let addedEvent = newHistory.size() == oldHistory.size() + 1
+        && newHistory.hasAll(oldHistory)
+        && newHistory[newHistory.size() - 1].get("by", "") == request.auth.uid;
       return (!wasDead && willBeDead)
-        ? (newHistory.size() == oldHistory.size() + 1
-            && newHistory.hasAll(oldHistory)
-            && newHistory[newHistory.size() - 1].get("type", "") == "death"
-            && newHistory[newHistory.size() - 1].get("by", "") == request.auth.uid)
-        : newHistory == oldHistory;
+        ? (addedEvent && newHistory[newHistory.size() - 1].get("type", "") == "death")
+        : (wasDead && !willBeDead)
+          ? (addedEvent && newHistory[newHistory.size() - 1].get("type", "") == "revival")
+          : newHistory == oldHistory;
     }
 
     match /users/{userId} {
