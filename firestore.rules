@@ -43,9 +43,11 @@ service cloud.firestore {
     function startsAlive() {
       let death = request.resource.data.get("death", {});
       let history = request.resource.data.get("deathHistory", []);
+      // A ficha nova nasce viva e com os seis trilhos completos (10).
+      // Trilhos cheios representam saúde total, não morte.
       return death.get("isDead", false) == false
         && history.size() == 0
-        && !allHealthTracksFull(request.resource.data);
+        && allHealthTracksFull(request.resource.data);
     }
 
     function deathTransitionAllowed() {
