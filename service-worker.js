@@ -7,7 +7,7 @@ const SHELL_URLS = [
   "./styles.css",
   "./responsive.css",
   "./pwa.css",
-  "./mobile-app.css?v=20261207-master-v3",
+  "./mobile-app.css?v=20261209-mobile-v4",
   "./app.js",
   "./pwa.js",
   "./firebase-db.js",
