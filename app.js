@@ -768,9 +768,9 @@ function renderMestrePanel() {
 
     if (isDead && isMestre) {
       const revive = addAction("btn-revive-character", "fa-solid fa-heart-pulse", "Reviver",
-        "Reviver " + name + " com 10 gotas em cada trilho");
+        "Reviver " + name + " — escolher 01 a 60 gotas");
       revive.dataset.charName = name;
-      revive.dataset.restoreLevel = "10";
+      revive.dataset.restoreLevel = "60";
     }
 
     if (isMestre) {
@@ -1482,7 +1482,16 @@ function setupEventListeners() {
       const charId = reviveBtn.getAttribute("data-char-id");
       if (!charId || reviveBtn.disabled) return;
       const charName = reviveBtn.getAttribute("data-char-name") || "personagem";
-      const restoreLevel = 10;
+      const requestedHealth = window.prompt(
+        `Quantas gotas de sangue deseja restaurar para ${charName}? Informe um valor de 01 a 60.\\n60 = todas as 6 camadas completas.`,
+        "60"
+      );
+      if (requestedHealth === null) return;
+      const restoreLevel = Number.parseInt(requestedHealth, 10);
+      if (!Number.isInteger(restoreLevel) || restoreLevel < 1 || restoreLevel > 60) {
+        alert("Informe uma quantidade válida entre 01 e 60 gotas.");
+        return;
+      }
       reviveBtn.disabled = true;
       reviveBtn.setAttribute("aria-busy", "true");
       const originalLabel = reviveBtn.innerHTML;
