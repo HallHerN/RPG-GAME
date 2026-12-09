@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Limiar RPG">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com">
@@ -345,6 +345,10 @@
               <div class="character-life-bar" aria-hidden="true">
                 <div id="character-life-bar-fill" class="character-life-bar-fill"></div>
               </div>
+            </div>
+            <div id="character-protection-meter" class="character-protection-meter" role="status" aria-label="Proteção equipada" hidden>
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+              <span id="character-protection-items"></span>
             </div>
           </div>
         </div>
