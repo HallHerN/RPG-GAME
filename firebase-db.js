@@ -522,15 +522,26 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
 // Save/Update Character Data
 export async function updateCharacterData(characterData) {
   if (!characterData || !characterData.id) return;
+
+  // A validação ocorre antes de qualquer gravação, inclusive no cache local.
+  // No Firebase, a identidade vem exclusivamente da sessão autenticada.
   if (useFirebase && db) {
     const user = auth?.currentUser;
     if (!user) throw new Error("Entre novamente para editar a ficha.");
     const master = user.emailVerified === true && isMestreUserEmail(user.email);
     const target = allCharactersCache.get(characterData.id);
-    if (!master && target?.userId !== user.uid) {
+    if (!master && (!target || target.userId !== user.uid || characterData.userId !== user.uid)) {
+      throw new Error("Você pode visualizar esta ficha, mas somente o dono ou o Mestre pode modificá-la.");
+    }
+  } else {
+    let localUser = null;
+    try { localUser = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY_USER) || "null"); } catch (_) {}
+    const master = Boolean(localUser?.email && isMestreUserEmail(localUser.email));
+    if (!master && (!localUser?.id || characterData.userId !== localUser.id)) {
       throw new Error("Você pode visualizar esta ficha, mas somente o dono ou o Mestre pode modificá-la.");
     }
   }
+
   saveLocalCharacter(characterData);
 
   if (useFirebase && db) {
