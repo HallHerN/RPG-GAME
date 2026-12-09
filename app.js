@@ -103,6 +103,9 @@ const DOM = {
   characterPhotoPlaceholder: document.getElementById("character-photo-placeholder"),
   btnEditPhoto: document.getElementById("btn-edit-photo"),
   displayCharacterName: document.getElementById("display-character-name"),
+  characterLifeMeter: document.getElementById("character-life-meter"),
+  characterLifeCurrent: document.getElementById("character-life-current"),
+  characterLifeMax: document.getElementById("character-life-max"),
   inputCharacterName: document.getElementById("input-character-name"),
   characterBioInput: document.getElementById("character-bio-input"),
 
@@ -993,6 +996,12 @@ function renderAll() {
     renderCharacterPhoto("");
     DOM.displayCharacterName.textContent = "Nenhum Personagem";
     DOM.inputCharacterName.value = "";
+    if (DOM.characterLifeMeter) {
+      DOM.characterLifeMeter.classList.remove("is-critical", "is-wounded");
+      if (DOM.characterLifeCurrent) DOM.characterLifeCurrent.textContent = "—";
+      if (DOM.characterLifeMax) DOM.characterLifeMax.textContent = "60";
+      DOM.characterLifeMeter.title = "Nenhum personagem selecionado";
+    }
 
     DOM.gridInstintos.innerHTML = "<p style='color:#888; font-size:0.85rem;'>Nenhum personagem cadastrado ou selecionado.</p>";
     DOM.gridConhecimentos.innerHTML = "<p style='color:#888; font-size:0.85rem;'>Nenhum personagem cadastrado ou selecionado.</p>";
@@ -1052,6 +1061,26 @@ function renderCharacterPhoto(photoUrl, framing = currentCharacter?.header || {}
 }
 
 // 1. RENDER IDENTITY HEADER
+function renderCharacterLifeMeter() {
+  if (!DOM.characterLifeMeter) return;
+  const healthKeys = SAUDE_LEVELS_CONFIG.map(({ key }) => key);
+  const maxHealth = healthKeys.length * 10;
+  const health = currentCharacter?.saude || {};
+  const currentHealth = currentCharacter?.death?.isDead === true
+    ? 0
+    : healthKeys.reduce((total, key) => {
+        const value = Number(health[key] ?? 10);
+        return total + (Number.isFinite(value) ? Math.max(0, Math.min(10, value)) : 10);
+      }, 0);
+
+  if (DOM.characterLifeCurrent) DOM.characterLifeCurrent.textContent = String(currentHealth);
+  if (DOM.characterLifeMax) DOM.characterLifeMax.textContent = String(maxHealth);
+  DOM.characterLifeMeter.classList.toggle("is-critical", currentHealth <= 10);
+  DOM.characterLifeMeter.classList.toggle("is-wounded", currentHealth > 10 && currentHealth < maxHealth);
+  DOM.characterLifeMeter.title = `Vida atual: ${currentHealth} de ${maxHealth}`;
+  DOM.characterLifeMeter.setAttribute("aria-label", `Vida atual: ${currentHealth} de ${maxHealth}`);
+}
+
 function renderIdentityHeader() {
   const h = currentCharacter.header || {};
   DOM.bannerImg.src = h.bannerUrl || defaultCharacter.header.bannerUrl;
@@ -1059,6 +1088,7 @@ function renderIdentityHeader() {
   DOM.displayCharacterName.textContent = h.characterName || "Sem Nome";
   DOM.inputCharacterName.value = h.characterName || "Sem Nome";
   DOM.characterBioInput.value = h.shortBio || "";
+  renderCharacterLifeMeter();
 
 }
 
@@ -1208,6 +1238,7 @@ function renderSaude() {
 
   DOM.saudeLevelsStack.innerHTML = "";
   const saudeData = currentCharacter.saude || {};
+  renderCharacterLifeMeter();
   renderActionHealthHint();
 
   SAUDE_LEVELS_CONFIG.forEach(({ key, level, title, subtext }) => {
