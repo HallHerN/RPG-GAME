@@ -36,7 +36,7 @@ let symbolDiceMode = true;
 let lastSymbolDiceRoll = null;
 let dicePool = [];
 let diceHistory = [];
-let campaignAmbience = { period: "dia", weather: "chuva", mode: "normal" };
+let campaignAmbience = { period: "dia", weather: "limpo", mode: "normal" };
 let ambienceEffectsEnabled = true;
 try {
   ambienceEffectsEnabled = localStorage.getItem("ambienceEffectsEnabled") !== "false";
@@ -419,11 +419,11 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     if (user) {
       subscribeToCampaign((data) => {
-        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "chuva", mode: data?.mode || "normal" };
+        campaignAmbience = { period: data?.period || "dia", weather: data?.weather || "limpo", mode: data?.mode || "normal" };
         applyCampaignAmbience();
       });
     } else {
-      campaignAmbience = { period: "dia", weather: "chuva", mode: "normal" };
+      campaignAmbience = { period: "dia", weather: "limpo", mode: "normal" };
       applyCampaignAmbience();
     }
   });
@@ -796,11 +796,11 @@ function applyCampaignAmbience() {
   }
 
   document.body.dataset.period = campaignAmbience.period || "dia";
-  document.body.dataset.weather = campaignAmbience.weather || "chuva";
+  document.body.dataset.weather = campaignAmbience.weather || "limpo";
   document.body.dataset.ambienceEffects = ambienceEffectsEnabled ? "on" : "off";
   document.body.dataset.ambienceMode = campaignAmbience.mode || "normal";
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
-  if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "chuva";
+  if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "limpo";
   if (DOM.ambienceMode) DOM.ambienceMode.value = campaignAmbience.mode || "normal";
   if (DOM.ambienceEffectsToggle) {
     DOM.ambienceEffectsToggle.setAttribute("aria-pressed", String(ambienceEffectsEnabled));
