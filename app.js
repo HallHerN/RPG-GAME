@@ -970,6 +970,20 @@ function renderAll() {
   const ownsActiveCharacter = Boolean(currentUser && currentCharacter && currentCharacter.userId === currentUser.id);
   const readOnlyView = Boolean(currentUser && !isMestre && currentCharacter && !ownsActiveCharacter);
   DOM.appScreen?.classList.toggle("is-readonly-character", readOnlyView);
+  document.body.classList.toggle("is-readonly-character", readOnlyView);
+  // Desabilita campos de edição já abertos ao trocar de ficha/usuário.
+  if (readOnlyView) {
+    document.querySelectorAll([
+      "#photo-modal input", "#photo-modal textarea", "#photo-modal select",
+      "#banner-modal input", "#banner-modal textarea",
+      "#caracteristicas-modal input", "#caracteristicas-modal textarea", "#caracteristicas-modal select",
+      "#anotacoes-modal input", "#anotacoes-modal textarea", "#anotacoes-modal select",
+      "#assimilacoes-modal input", "#assimilacoes-modal textarea", "#assimilacoes-modal select"
+    ].join(",")).forEach(control => { control.disabled = true; });
+  } else {
+    document.querySelectorAll(".modal-overlay input, .modal-overlay textarea, .modal-overlay select")
+      .forEach(control => { control.disabled = false; });
+  }
   if (DOM.btnCreateCharacter) {
     DOM.btnCreateCharacter.style.display = isMestre ? "inline-flex" : "none";
   }
@@ -1272,8 +1286,12 @@ function renderDeterminacaoAssimilacao() {
 // SAVE & MUTATION HELPERS
 function canEditActiveCharacter() {
   if (!currentUser || !currentCharacter) return false;
-  const isMaster = currentUser.role === "mestre" || isMestreUserEmail(currentUser.email);
-  return isMaster || currentCharacter.userId === currentUser.id;
+  // A permissão de Mestre é determinada pelo e-mail reservado, nunca pelo
+  // campo role armazenado no cliente, que não é uma fonte confiável.
+  const isMaster = isMestreUserEmail(currentUser.email);
+  const ownerId = String(currentCharacter.userId || "");
+  const userId = String(currentUser.id || "");
+  return isMaster || Boolean(ownerId && userId && ownerId === userId);
 }
 
 function saveCharacterChanges() {
@@ -1294,18 +1312,60 @@ function saveCharacterChanges() {
 function setupEventListeners() {
   // Bloqueia interações de edição na ficha alheia antes dos handlers locais.
   // A autorização definitiva da gravação também é validada no Firebase Rules.
-  DOM.appScreen?.addEventListener("click", (event) => {
+  // Captura no document (e não apenas dentro da ficha), pois os modais
+  // ficam fora de #app-screen no HTML. Assim os handlers dos modais também
+  // ficam protegidos antes de serem executados.
+  document.addEventListener("click", (event) => {
     if (canEditActiveCharacter()) return;
-    const editingControl = event.target.closest([
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const editingControl = target.closest([
       ".btn-mini-step", ".rating-square", ".health-control button",
       ".bowtie-node", '[data-editable="true"]', ".btn-save",
       ".btn-edit-photo", "#btn-edit-banner", "#btn-delete-character",
       "#btn-det-minus", "#btn-det-plus", "#btn-ass-minus", "#btn-ass-plus",
       "#btn-pressure-minus", "#btn-pressure-plus", "#btn-pressure-reset",
       "#btn-save-caracteristicas", "#btn-save-anotacoes", "#btn-save-assimilacoes",
-      "#btn-submit-photo-url", "#btn-remove-photo", "#btn-submit-banner-url"
+      "#btn-submit-photo-url", "#btn-remove-photo", "#btn-submit-banner-url",
+      "#btn-add-item", "#btn-remove-item", ".inventory-add", ".inventory-remove",
+      ".btn-inventory-action", ".btn-edit-character"
     ].join(","));
-    if (editingControl) {
+    const modalMutation = target.closest(
+      "#photo-modal, #banner-modal, #caracteristicas-modal, #anotacoes-modal, #assimilacoes-modal, #inventario-modal, #item-picker-modal"
+    );
+    const closeControl = target.closest(
+      '[id^="btn-close-"], .modal-close, [data-dismiss="modal"], [aria-label="Fechar"]'
+    );
+    if (editingControl || (modalMutation && !closeControl && target.closest("button"))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  document.addEventListener("beforeinput", (event) => {
+    if (canEditActiveCharacter()) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const editableField = target.closest([
+      "#input-character-name", "#character-bio-input",
+      "#photo-modal input", "#photo-modal textarea", "#photo-modal select",
+      "#banner-modal input", "#banner-modal textarea",
+      "#caracteristicas-modal input", "#caracteristicas-modal textarea", "#caracteristicas-modal select",
+      "#anotacoes-modal input", "#anotacoes-modal textarea", "#anotacoes-modal select",
+      "#assimilacoes-modal input", "#assimilacoes-modal textarea", "#assimilacoes-modal select",
+      "#inventario-modal input:not(#item-picker-search)", "#inventario-modal textarea"
+    ].join(","));
+    if (editableField) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  document.addEventListener("change", (event) => {
+    if (canEditActiveCharacter()) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    if (target.matches("#photo-file-input, #photo-url-input, #banner-url-input")) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
