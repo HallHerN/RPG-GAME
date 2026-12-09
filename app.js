@@ -1270,7 +1270,16 @@ function renderDeterminacaoAssimilacao() {
 }
 
 // SAVE & MUTATION HELPERS
+function canEditActiveCharacter() {
+  if (!currentUser || !currentCharacter) return false;
+  const isMaster = currentUser.role === "mestre" || isMestreUserEmail(currentUser.email);
+  return isMaster || currentCharacter.userId === currentUser.id;
+}
+
 function saveCharacterChanges() {
+  // Defesa central: nenhuma alteração de ficha de terceiro pode ser salva
+  // por um jogador, mesmo se algum controle escapar do bloqueio visual.
+  if (!canEditActiveCharacter()) return;
   if (isSaving) return;
   isSaving = true;
 
@@ -1283,6 +1292,25 @@ function saveCharacterChanges() {
 
 // SETUP EVENT LISTENERS
 function setupEventListeners() {
+  // Bloqueia interações de edição na ficha alheia antes dos handlers locais.
+  // A autorização definitiva da gravação também é validada no Firebase Rules.
+  DOM.appScreen?.addEventListener("click", (event) => {
+    if (canEditActiveCharacter()) return;
+    const editingControl = event.target.closest([
+      ".btn-mini-step", ".rating-square", ".health-control button",
+      ".bowtie-node", '[data-editable="true"]', ".btn-save",
+      ".btn-edit-photo", "#btn-edit-banner", "#btn-delete-character",
+      "#btn-det-minus", "#btn-det-plus", "#btn-ass-minus", "#btn-ass-plus",
+      "#btn-pressure-minus", "#btn-pressure-plus", "#btn-pressure-reset",
+      "#btn-save-caracteristicas", "#btn-save-anotacoes", "#btn-save-assimilacoes",
+      "#btn-submit-photo-url", "#btn-remove-photo", "#btn-submit-banner-url"
+    ].join(","));
+    if (editingControl) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
   // Always provide a safe way out of the mandatory first-character screen.
   if (DOM.btnCancelCreation) {
     DOM.btnCancelCreation.addEventListener("click", async () => {
