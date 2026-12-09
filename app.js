@@ -850,7 +850,7 @@ function requestRevivalHealth(charName) {
     overlay.innerHTML = `
       <div class="modal-card revival-health-card">
         <div class="modal-title">
-          <span id="revival-health-title">Reviver ${escapeHtml(charName)}</span>
+          <span id="revival-health-title">Reviver personagem</span>
         </div>
         <p>Escolha a quantidade de gotas de sangue que o personagem receberá.</p>
         <label for="revival-health-input">Vida para restaurar (01 a 60)</label>
@@ -861,6 +861,8 @@ function requestRevivalHealth(charName) {
           <button type="button" class="btn-gold" data-revival-confirm>Confirmar revivificação</button>
         </div>
       </div>`;
+    const title = overlay.querySelector("#revival-health-title");
+    if (title) title.textContent = `Reviver ${String(charName || "personagem")}`;
     const input = overlay.querySelector("#revival-health-input");
     const finish = (value) => {
       overlay.remove();
