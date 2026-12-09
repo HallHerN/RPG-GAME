@@ -1,4 +1,4 @@
-const CACHE_NAME = "limiar-shell-v7";
+const CACHE_NAME = "limiar-shell-v8";
 const SHELL_URLS = [
   "./",
   "./index.html",
