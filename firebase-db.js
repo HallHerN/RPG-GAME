@@ -476,18 +476,27 @@ export async function setCharacterDeathState(characterId, isDead, restoreLevel =
     if (!snap.exists()) throw new Error("Personagem não encontrado.");
     const char = snap.data();
     const parsedLevel = Number(restoreLevel);
-    const level = Number.isFinite(parsedLevel) ? Math.max(1, Math.min(10, parsedLevel)) : 10;
+    const totalBlood = Number.isInteger(parsedLevel) ? Math.max(1, Math.min(60, parsedLevel)) : 60;
+    const bloodTracks = ["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"];
+    // A deterioração ocorre de 6 para 1. Ao restaurar, preenche-se de 1 para 6:
+    // 50 gotas = níveis 1–5 completos e nível 6 vazio; 60 = todos completos.
+    const restoredTracks = Object.fromEntries(bloodTracks.map((key, index) => {
+      const levelNumber = 6 - index;
+      const drops = Math.max(0, Math.min(10, totalBlood - ((levelNumber - 1) * 10)));
+      return [key, drops];
+    }));
     const now = Date.now();
     const event = isDead
       ? { type: "death", at: now, by: user.uid }
-      : { type: "revival", at: now, by: user.uid, restoredHealth: level };
+      : { type: "revival", at: now, by: user.uid, restoredHealth: totalBlood };
     const history = Array.isArray(char.deathHistory) ? char.deathHistory : [];
     const updates = {
       death: { isDead: Boolean(isDead), ...(isDead ? { diedAt: now, diedBy: user.uid } : { revivedAt: now, revivedBy: user.uid }) },
       deathHistory: [...history, event], updatedAt: now
     };
     if (!isDead) {
-      updates.saude = Object.fromEntries(["saudavel","escoriacao","laceracao","ferimentos","debilitacao","incapacitacao"].map(key => [key, level]));
+      updates.saude = restoredTracks;
+      updates.saudeModelo = 3;
       updates.determinacaoAssimilacao = {
         ...(char.determinacaoAssimilacao || {}),
         determinacao: 10,
