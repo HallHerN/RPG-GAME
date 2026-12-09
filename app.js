@@ -1216,9 +1216,35 @@ function ensureRemainingHealthModel() {
     if (hasValue && value !== rawValue && previousModel === 3) changed = true;
   });
 
-  currentCharacter.saude = remainingHealth;
+  // Mantém os trilhos em uma única sequência contínua: níveis já
+  // atravessados ficam zerados, o nível atual pode ser parcial e os
+  // níveis menos graves permanecem completos. Preserva o total de gotas.
+  const normalizedHealth = normalizeHealthHierarchy(remainingHealth);
+  if (normalizedHealth.changed) changed = true;
+
+  currentCharacter.saude = normalizedHealth.health;
   currentCharacter.saudeModelo = 3;
   return changed;
+}
+
+function normalizeHealthHierarchy(healthData) {
+  const keys = SAUDE_LEVELS_CONFIG.map(({ key }) => key);
+  const totalRemaining = keys.reduce((total, key) => {
+    const raw = Number(healthData?.[key] ?? 10);
+    const value = Number.isFinite(raw) ? Math.max(0, Math.min(10, Math.round(raw))) : 10;
+    return total + value;
+  }, 0);
+
+  const normalized = {};
+  let changed = false;
+  keys.forEach((key, index) => {
+    const lowerTracks = keys.length - index - 1;
+    const value = Math.max(0, Math.min(10, totalRemaining - lowerTracks * 10));
+    normalized[key] = value;
+    if (Number(healthData?.[key] ?? 10) !== value) changed = true;
+  });
+
+  return { health: normalized, changed };
 }
 
 function getCurrentDamageHealthLevel() {
@@ -1227,6 +1253,23 @@ function getCurrentDamageHealthLevel() {
     const value = Number(currentCharacter.saude?.[key] ?? 10);
     return Number.isFinite(value) && value > 0;
   }) || null;
+}
+
+function getCurrentRecoveryHealthLevel() {
+  if (!currentCharacter) return null;
+  const values = SAUDE_LEVELS_CONFIG.map(({ key }) =>
+    Math.max(0, Math.min(10, Number(currentCharacter.saude?.[key] ?? 10)))
+  );
+
+  // Se há um trilho parcial, a recuperação continua nele primeiro.
+  const partialIndex = values.findIndex(value => value > 0 && value < 10);
+  if (partialIndex >= 0) return SAUDE_LEVELS_CONFIG[partialIndex];
+
+  // Em uma fronteira entre etapas, recupera o último trilho zerado
+  // imediatamente antes da primeira etapa completa.
+  const firstFullIndex = values.findIndex(value => value === 10);
+  if (firstFullIndex <= 0) return null;
+  return SAUDE_LEVELS_CONFIG[firstFullIndex - 1];
 }
 
 function renderSaude() {
@@ -1881,12 +1924,14 @@ function setupEventListeners() {
       currentCharacter.saude[key] = currentValue - 1;
     } else {
       const key = btnPlus.getAttribute("data-key");
-      if (!SAUDE_LEVELS_CONFIG.some(level => level.key === key)) return;
+      const recoveryLevel = getCurrentRecoveryHealthLevel();
+      if (!recoveryLevel || recoveryLevel.key !== key) return;
       const currentValue = Math.max(0, Math.min(10, Number(currentCharacter.saude[key] ?? 10)));
       if (currentValue >= 10) return;
       currentCharacter.saude[key] = currentValue + 1;
     }
 
+    currentCharacter.saude = normalizeHealthHierarchy(currentCharacter.saude).health;
     renderSaude();
     checkAndMarkDeath();
     saveCharacterChanges();
