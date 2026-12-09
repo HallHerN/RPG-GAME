@@ -828,16 +828,31 @@ function characterIsDead(character = currentCharacter) {
 }
 
 function updateDeathOverlay() {
-  if (!DOM.deathOverlay) return;
   const dead = characterIsDead();
   const isMaster = Boolean(currentUser &&
     (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email)));
   const ownsCharacter = Boolean(currentUser && currentCharacter &&
     (currentCharacter.userId === currentUser.id || currentCharacter.id === currentUser.characterId));
   const showOverlay = Boolean(dead && !isMaster && ownsCharacter);
-  DOM.deathOverlay.classList.toggle("active", showOverlay);
-  DOM.deathOverlay.setAttribute("aria-hidden", showOverlay ? "false" : "true");
+  if (DOM.deathOverlay) {
+    DOM.deathOverlay.classList.toggle("active", showOverlay);
+    DOM.deathOverlay.setAttribute("aria-hidden", showOverlay ? "false" : "true");
+  }
   document.body.classList.toggle("character-is-dead", showOverlay);
+
+  // O Mestre continua acessando a ficha, mas vê o estado de morte junto ao nome.
+  const nameBox = DOM.displayCharacterName?.closest(".character-name-box");
+  if (nameBox) {
+    let badge = nameBox.querySelector(".profile-death-status");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "profile-death-status";
+      badge.textContent = "PERSONAGEM MORTO";
+      badge.setAttribute("role", "status");
+      nameBox.appendChild(badge);
+    }
+    badge.hidden = !(dead && isMaster);
+  }
 }
 
 function requestRevivalHealth(charName) {
