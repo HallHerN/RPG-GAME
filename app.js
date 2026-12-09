@@ -872,6 +872,7 @@ function requestRevivalHealth(charName) {
       if (event.target === overlay || event.target.closest("[data-revival-cancel]")) finish(null);
       if (event.target.closest("[data-revival-confirm]")) {
         const raw = input?.value.trim() || "";
+        input?.setCustomValidity("");
         if (!/^\d{1,2}$/.test(raw) || Number(raw) < 1 || Number(raw) > 60) {
           input?.setCustomValidity("Informe um número inteiro entre 01 e 60.");
           input?.reportValidity();
