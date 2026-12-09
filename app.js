@@ -557,12 +557,10 @@ function handleUserSessionState() {
       showScreen("app");
       renderCharacterDropdown();
       loadActiveCharacter(activeCharacterId);
-    } else if (allCharacters.length > 0) {
-      activeCharacterId = allCharacters[0].id;
-      showScreen("app");
-      renderCharacterDropdown();
-      loadActiveCharacter(activeCharacterId);
     } else {
+      // A conta recém-cadastrada precisa criar sua própria ficha, mesmo que
+      // a campanha já tenha personagens de outros jogadores ou NPCs.
+      activeCharacterId = null;
       loadActiveCharacter(null);
       showScreen("create-char");
     }
