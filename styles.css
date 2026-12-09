@@ -490,6 +490,15 @@ body {
   border: 1px solid #4a1522;
 }
 
+.character-name-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
 .character-name-display {
   font-family: var(--font-handwriting);
   font-size: 3.8rem;
@@ -497,6 +506,50 @@ body {
   color: #f5e6db;
   margin-bottom: 4px;
   text-shadow: 0 0 12px rgba(200, 32, 54, 0.5), 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.character-life-meter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(65, 207, 132, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(13, 66, 43, 0.94), rgba(8, 35, 27, 0.96));
+  color: #75e5a5;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 10px rgba(45, 190, 115, 0.16), inset 0 0 8px rgba(45, 190, 115, 0.08);
+  white-space: nowrap;
+}
+
+.character-life-meter > i {
+  font-size: 0.9rem;
+  margin-right: 2px;
+}
+
+.character-life-separator {
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+.character-life-meter.is-wounded {
+  border-color: rgba(221, 157, 57, 0.65);
+  background: linear-gradient(135deg, rgba(83, 53, 13, 0.95), rgba(43, 28, 10, 0.96));
+  color: #f0c36a;
+}
+
+.character-life-meter.is-critical {
+  border-color: rgba(226, 57, 75, 0.75);
+  background: linear-gradient(135deg, rgba(99, 15, 29, 0.96), rgba(47, 8, 17, 0.98));
+  color: #ff7c89;
+  box-shadow: 0 0 12px rgba(226, 57, 75, 0.22);
 }
 
 .character-name-input {
