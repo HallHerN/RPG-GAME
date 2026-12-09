@@ -1066,23 +1066,47 @@ function renderPraticas() {
 
 // 5. RENDER SAÚDE SYSTEM (Drop icons & severity levels)
 function ensureRemainingHealthModel() {
-  if (!currentCharacter || currentCharacter.saudeModelo === 3) return false;
+  if (!currentCharacter) return false;
   const previousModel = Number(currentCharacter.saudeModelo) || 1;
   const oldHealth = currentCharacter.saude || {};
   const remainingHealth = {};
+  let changed = previousModel !== 3 || !currentCharacter.saude;
+
   SAUDE_LEVELS_CONFIG.forEach(({ key }) => {
-    const previousValue = Math.max(0, Number(oldHealth[key]) || 0);
-    if (previousModel === 2) {
+    const hasValue = Object.prototype.hasOwnProperty.call(oldHealth, key)
+      && oldHealth[key] !== null && oldHealth[key] !== "";
+    const rawValue = hasValue ? Number(oldHealth[key]) : NaN;
+    let value;
+
+    if (!Number.isFinite(rawValue)) {
+      // Missing tracks on an otherwise current sheet are full, not empty.
+      value = 10;
+      changed = true;
+    } else if (previousModel === 2) {
       // Expand the old 5-point track to 10 while preserving prior damage.
-      remainingHealth[key] = Math.min(10, previousValue + 5);
+      value = Math.min(10, Math.max(0, rawValue) + 5);
+    } else if (previousModel === 3) {
+      value = Math.max(0, Math.min(10, rawValue));
     } else {
       // Older records stored damage taken instead of remaining health.
-      remainingHealth[key] = Math.max(0, 10 - Math.min(10, previousValue));
+      value = Math.max(0, 10 - Math.min(10, Math.max(0, rawValue)));
     }
+
+    remainingHealth[key] = value;
+    if (hasValue && value !== rawValue && previousModel === 3) changed = true;
   });
+
   currentCharacter.saude = remainingHealth;
   currentCharacter.saudeModelo = 3;
-  return true;
+  return changed;
+}
+
+function getCurrentDamageHealthLevel() {
+  if (!currentCharacter) return null;
+  return SAUDE_LEVELS_CONFIG.find(({ key }) => {
+    const value = Number(currentCharacter.saude?.[key] ?? 10);
+    return Number.isFinite(value) && value > 0;
+  }) || null;
 }
 
 function renderSaude() {
@@ -1640,43 +1664,36 @@ function setupEventListeners() {
     }
   });
 
-  // Saúde Drop Clicks & Controls
+  // Saúde: dano sempre consome exatamente uma gota do primeiro nível disponível (6 → 1).
   DOM.saudeLevelsStack.addEventListener("click", (e) => {
     const drop = e.target.closest(".health-drop");
-    if (drop) {
-      const key = drop.getAttribute("data-key");
-      const val = parseInt(drop.getAttribute("data-val"));
-      if (!currentCharacter.saude) currentCharacter.saude = {};
-      const damageLevel = SAUDE_LEVELS_CONFIG.find(level => Number(currentCharacter.saude[level.key]) > 0);
-      if (!damageLevel || damageLevel.key !== key) return;
-      currentCharacter.saude[key] = currentCharacter.saude[key] === val ? val - 1 : val;
-      renderSaude();
-      checkAndMarkDeath();
-      saveCharacterChanges();
-      return;
-    }
-
     const btnMinus = e.target.closest(".btn-saude-minus");
-    if (btnMinus) {
-      const key = btnMinus.getAttribute("data-key");
-      const damageLevel = SAUDE_LEVELS_CONFIG.find(level => Number(currentCharacter.saude?.[level.key]) > 0);
-      if (!damageLevel || damageLevel.key !== key) return;
-      currentCharacter.saude[key] = Math.max(0, (currentCharacter.saude[key] || 0) - 1);
-      renderSaude();
-      checkAndMarkDeath();
-      saveCharacterChanges();
-      return;
+    const btnPlus = e.target.closest(".btn-saude-plus");
+
+    if (!currentCharacter || (!drop && !btnMinus && !btnPlus)) return;
+    if (!currentCharacter.saude) currentCharacter.saude = {};
+
+    if (drop || btnMinus) {
+      const key = (drop || btnMinus).getAttribute("data-key");
+      const currentValue = Math.max(0, Math.min(10, Number(currentCharacter.saude[key] ?? 10)));
+      const damageLevel = getCurrentDamageHealthLevel();
+      if (!damageLevel || damageLevel.key !== key || currentValue <= 0) return;
+
+      // Tocar em qualquer gota ativa causa apenas 1 ponto de dano;
+      // não permite saltar diretamente para a quantidade indicada pelo ícone.
+      if (drop && Number(drop.getAttribute("data-val")) > currentValue) return;
+      currentCharacter.saude[key] = currentValue - 1;
+    } else {
+      const key = btnPlus.getAttribute("data-key");
+      if (!SAUDE_LEVELS_CONFIG.some(level => level.key === key)) return;
+      const currentValue = Math.max(0, Math.min(10, Number(currentCharacter.saude[key] ?? 10)));
+      if (currentValue >= 10) return;
+      currentCharacter.saude[key] = currentValue + 1;
     }
 
-    const btnPlus = e.target.closest(".btn-saude-plus");
-    if (btnPlus) {
-      const key = btnPlus.getAttribute("data-key");
-      currentCharacter.saude[key] = Math.min(10, (currentCharacter.saude[key] || 0) + 1);
-      renderSaude();
-      checkAndMarkDeath();
-      saveCharacterChanges();
-      return;
-    }
+    renderSaude();
+    checkAndMarkDeath();
+    saveCharacterChanges();
   });
 
   // Determinação & Assimilação Track Listeners (Soma sempre 10)
