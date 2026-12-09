@@ -830,11 +830,65 @@ function characterIsDead(character = currentCharacter) {
 function updateDeathOverlay() {
   if (!DOM.deathOverlay) return;
   const dead = characterIsDead();
-  const isMaster = currentUser?.role === "mestre";
-  const showOverlay = Boolean(dead) && !isMaster;
+  const isMaster = Boolean(currentUser &&
+    (currentUser.role === "mestre" || isMestreUserEmail(currentUser.email)));
+  const ownsCharacter = Boolean(currentUser && currentCharacter &&
+    (currentCharacter.userId === currentUser.id || currentCharacter.id === currentUser.characterId));
+  const showOverlay = Boolean(dead && !isMaster && ownsCharacter);
   DOM.deathOverlay.classList.toggle("active", showOverlay);
   DOM.deathOverlay.setAttribute("aria-hidden", showOverlay ? "false" : "true");
   document.body.classList.toggle("character-is-dead", showOverlay);
+}
+
+function requestRevivalHealth(charName) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active revival-health-dialog";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "revival-health-title");
+    overlay.innerHTML = `
+      <div class="modal-card revival-health-card">
+        <div class="modal-title">
+          <span id="revival-health-title">Reviver ${escapeHtml(charName)}</span>
+        </div>
+        <p>Escolha a quantidade de gotas de sangue que o personagem receberá.</p>
+        <label for="revival-health-input">Vida para restaurar (01 a 60)</label>
+        <input id="revival-health-input" class="form-control" type="number" inputmode="numeric" min="1" max="60" step="1" value="60" />
+        <p class="revival-health-help">60 = todas as camadas completas. 50 = cinco camadas completas.</p>
+        <div class="revival-health-actions">
+          <button type="button" class="btn-dark" data-revival-cancel>Cancelar</button>
+          <button type="button" class="btn-gold" data-revival-confirm>Confirmar revivificação</button>
+        </div>
+      </div>`;
+    const input = overlay.querySelector("#revival-health-input");
+    const finish = (value) => {
+      overlay.remove();
+      resolve(value);
+    };
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay || event.target.closest("[data-revival-cancel]")) finish(null);
+      if (event.target.closest("[data-revival-confirm]")) {
+        const raw = input?.value.trim() || "";
+        if (!/^\\d{1,2}$/.test(raw) || Number(raw) < 1 || Number(raw) > 60) {
+          input?.setCustomValidity("Informe um número inteiro entre 01 e 60.");
+          input?.reportValidity();
+          return;
+        }
+        finish(Number(raw));
+      }
+    });
+    overlay.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") finish(null);
+      if (event.key === "Enter") {
+        event.preventDefault();
+        overlay.querySelector("[data-revival-confirm]")?.click();
+      }
+    });
+    document.body.appendChild(overlay);
+    input?.focus();
+    input?.select();
+  });
 }
 
 function checkAndMarkDeath() {
@@ -926,6 +980,8 @@ function renderAll() {
   renderPraticas();
   renderSaude();
   if (checkAndMarkDeath()) saveCharacterChanges();
+  // Reaplica após a checagem: a morte pode ter sido detectada durante este render.
+  updateDeathOverlay();
   renderDeterminacaoAssimilacao();
   renderSheetPressureBadge();
   if (DOM.assimilacoesModal && DOM.assimilacoesModal.classList.contains("active")) {
@@ -1482,16 +1538,8 @@ function setupEventListeners() {
       const charId = reviveBtn.getAttribute("data-char-id");
       if (!charId || reviveBtn.disabled) return;
       const charName = reviveBtn.getAttribute("data-char-name") || "personagem";
-      const requestedHealth = window.prompt(
-        `Quantas gotas de sangue deseja restaurar para ${charName}? Informe um valor de 01 a 60.\\n60 = todas as 6 camadas completas.`,
-        "60"
-      );
-      if (requestedHealth === null) return;
-      const restoreLevel = Number.parseInt(requestedHealth, 10);
-      if (!Number.isInteger(restoreLevel) || restoreLevel < 1 || restoreLevel > 60) {
-        alert("Informe uma quantidade válida entre 01 e 60 gotas.");
-        return;
-      }
+      const restoreLevel = await requestRevivalHealth(charName);
+      if (restoreLevel === null) return;
       reviveBtn.disabled = true;
       reviveBtn.setAttribute("aria-busy", "true");
       const originalLabel = reviveBtn.innerHTML;
