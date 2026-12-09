@@ -971,19 +971,18 @@ function renderAll() {
   const readOnlyView = Boolean(currentUser && !isMestre && currentCharacter && !ownsActiveCharacter);
   DOM.appScreen?.classList.toggle("is-readonly-character", readOnlyView);
   document.body.classList.toggle("is-readonly-character", readOnlyView);
-  // Desabilita campos de edição já abertos ao trocar de ficha/usuário.
-  if (readOnlyView) {
-    document.querySelectorAll([
-      "#photo-modal input", "#photo-modal textarea", "#photo-modal select",
-      "#banner-modal input", "#banner-modal textarea",
-      "#caracteristicas-modal input", "#caracteristicas-modal textarea", "#caracteristicas-modal select",
-      "#anotacoes-modal input", "#anotacoes-modal textarea", "#anotacoes-modal select",
-      "#assimilacoes-modal input", "#assimilacoes-modal textarea", "#assimilacoes-modal select"
-    ].join(",")).forEach(control => { control.disabled = true; });
-  } else {
-    document.querySelectorAll(".modal-overlay input, .modal-overlay textarea, .modal-overlay select")
-      .forEach(control => { control.disabled = false; });
-  }
+  // Desabilita todos os campos de edição da ficha e dos modais ao visualizar
+  // personagem alheio. O seletor de personagem e a busca de itens continuam ativos.
+  document.querySelectorAll([
+    "#app-screen input:not(#character-select):not([type='search'])",
+    "#app-screen textarea",
+    "#app-screen select:not(#character-select)",
+    ".modal-overlay input:not(#item-picker-search):not([type='search'])",
+    ".modal-overlay textarea",
+    ".modal-overlay select"
+  ].join(",")).forEach(control => {
+    control.disabled = readOnlyView;
+  });
   if (DOM.btnCreateCharacter) {
     DOM.btnCreateCharacter.style.display = isMestre ? "inline-flex" : "none";
   }
