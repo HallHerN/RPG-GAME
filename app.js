@@ -107,6 +107,8 @@ const DOM = {
   characterLifeCurrent: document.getElementById("character-life-current"),
   characterLifeMax: document.getElementById("character-life-max"),
   characterLifeBarFill: document.getElementById("character-life-bar-fill"),
+  characterProtectionMeter: document.getElementById("character-protection-meter"),
+  characterProtectionItems: document.getElementById("character-protection-items"),
   inputCharacterName: document.getElementById("input-character-name"),
   characterBioInput: document.getElementById("character-bio-input"),
 
@@ -1083,6 +1085,37 @@ function renderCharacterLifeMeter() {
   DOM.characterLifeMeter.setAttribute("aria-label", `Vida atual: ${currentHealth} de ${maxHealth}`);
 }
 
+function renderCharacterProtection() {
+  const meter = DOM.characterProtectionMeter;
+  const itemsContainer = DOM.characterProtectionItems;
+  if (!meter || !itemsContainer) return;
+
+  const equippedProtection = (currentCharacter?.inventario || [])
+    .filter(item => item?.local === "corpo" && item?.tipo === "protecao");
+
+  itemsContainer.replaceChildren();
+  if (equippedProtection.length === 0) {
+    meter.hidden = true;
+    return;
+  }
+
+  equippedProtection.forEach((item, index) => {
+    if (index > 0) {
+      const separator = document.createElement("span");
+      separator.className = "character-protection-separator";
+      separator.textContent = "•";
+      itemsContainer.appendChild(separator);
+    }
+    const name = document.createElement("span");
+    name.className = "character-protection-name";
+    name.textContent = item.nome || "Proteção";
+    itemsContainer.appendChild(name);
+  });
+
+  meter.hidden = false;
+  meter.setAttribute("aria-label", `Proteção equipada: ${equippedProtection.map(item => item.nome || "Proteção").join(", ")}`);
+}
+
 function renderIdentityHeader() {
   const h = currentCharacter.header || {};
   DOM.bannerImg.src = h.bannerUrl || defaultCharacter.header.bannerUrl;
@@ -1091,6 +1124,7 @@ function renderIdentityHeader() {
   DOM.inputCharacterName.value = h.characterName || "Sem Nome";
   DOM.characterBioInput.value = h.shortBio || "";
   renderCharacterLifeMeter();
+  renderCharacterProtection();
 
 }
 
@@ -2589,6 +2623,7 @@ function renderInventarioModal() {
   const el = DOM.inventarioContent;
   if (!el || !currentCharacter) return;
 
+  renderCharacterProtection();
   const itens = currentCharacter.inventario || [];
   const corpItens = itens.filter(i => i.local === "corpo");
   const mochItens = itens.filter(i => i.local === "mochila");
