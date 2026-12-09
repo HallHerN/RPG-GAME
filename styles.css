@@ -4102,6 +4102,9 @@ body { background-image: linear-gradient(var(--ambience-tint, transparent), var(
 .master-ambience-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .master-ambience-controls label { display: grid; gap: 6px; flex: 1 1 150px; color: var(--text-muted); font-size: .85rem; }
 .ambience-status { margin: 10px 0 0; color: var(--text-muted); font-size: .8rem; }
+.profile-death-status { display: inline-flex; align-items: center; gap: 7px; width: fit-content; margin-top: 9px; padding: 6px 11px; border: 1px solid rgba(255,70,90,.75); border-radius: 999px; background: rgba(142,16,37,.22); color: #ff6578; font: 800 .72rem Inter,sans-serif; letter-spacing: .08em; box-shadow: 0 0 16px rgba(190,20,48,.18); }
+.profile-death-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff304e; box-shadow: 0 0 8px rgba(255,48,78,.8); }
+.profile-death-status[hidden] { display: none; }
 .death-status-pill { display: inline-block; padding: 3px 7px; border-radius: 20px; color: #fff; background: #8e1025; font: 700 .65rem Inter,sans-serif; vertical-align: middle; }
 .btn-revive-character { border: 1px solid #54bd82; background: rgba(30,130,75,.2); color: #8ff0b0; border-radius: 7px; padding: 8px 10px; cursor: pointer; }
 .character-death-overlay { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(ellipse, rgba(80,0,12,.88), rgba(5,0,4,.98)); color: #fff; text-align: center; }
