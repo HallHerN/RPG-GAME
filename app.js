@@ -840,18 +840,21 @@ function updateDeathOverlay() {
   }
   document.body.classList.toggle("character-is-dead", showOverlay);
 
-  // O Mestre continua acessando a ficha, mas vê o estado de morte junto ao nome.
+  // O Mestre sempre vê o estado atual do personagem junto ao nome.
   const nameBox = DOM.displayCharacterName?.closest(".character-name-box");
   if (nameBox) {
     let badge = nameBox.querySelector(".profile-death-status");
     if (!badge) {
       badge = document.createElement("span");
       badge.className = "profile-death-status";
-      badge.textContent = "PERSONAGEM MORTO";
       badge.setAttribute("role", "status");
       nameBox.appendChild(badge);
     }
-    badge.hidden = !(dead && isMaster);
+    badge.textContent = dead ? "PERSONAGEM MORTO" : "PERSONAGEM VIVO";
+    badge.classList.toggle("is-dead", dead);
+    badge.classList.toggle("is-alive", !dead);
+    badge.hidden = !isMaster;
+    badge.setAttribute("aria-label", dead ? "Personagem morto" : "Personagem vivo");
   }
 }
 
