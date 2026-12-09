@@ -106,6 +106,7 @@ const DOM = {
   characterLifeMeter: document.getElementById("character-life-meter"),
   characterLifeCurrent: document.getElementById("character-life-current"),
   characterLifeMax: document.getElementById("character-life-max"),
+  characterLifeBarFill: document.getElementById("character-life-bar-fill"),
   inputCharacterName: document.getElementById("input-character-name"),
   characterBioInput: document.getElementById("character-bio-input"),
 
@@ -1075,6 +1076,7 @@ function renderCharacterLifeMeter() {
 
   if (DOM.characterLifeCurrent) DOM.characterLifeCurrent.textContent = String(currentHealth);
   if (DOM.characterLifeMax) DOM.characterLifeMax.textContent = String(maxHealth);
+  if (DOM.characterLifeBarFill) DOM.characterLifeBarFill.style.width = `${(currentHealth / maxHealth) * 100}%`;
   DOM.characterLifeMeter.classList.toggle("is-critical", currentHealth <= 10);
   DOM.characterLifeMeter.classList.toggle("is-wounded", currentHealth > 10 && currentHealth < maxHealth);
   DOM.characterLifeMeter.title = `Vida atual: ${currentHealth} de ${maxHealth}`;
