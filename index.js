@@ -19,8 +19,16 @@ const PUBLIC_FILES = new Set([
   "data-defaults.js",
   "mutacoes-data.js",
   "styles.css",
-  "responsive.css"
+  "responsive.css",
+  "mobile-app.css",
+  "pwa.css",
+  "pwa.js",
+  "service-worker.js",
+  "manifest.json"
 ]);
+
+// Ícones do PWA: liberar somente os três arquivos previstos no manifesto e no HTML.
+const PUBLIC_ICONS = new Set(["icon.svg", "icon-192.svg", "icon-512.svg"]);
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, service: "limiar-assimilacao" });
@@ -88,6 +96,12 @@ app.get("/api/me", requireFirebaseUser, (req, res) => {
 
 app.get("/", (_req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/icons/:icon", (req, res, next) => {
+  const icon = req.params.icon;
+  if (!PUBLIC_ICONS.has(icon)) return next();
+  return res.sendFile(path.join(__dirname, "icons", icon));
 });
 
 app.get("/assets/nightmare-blood.webp", (_req, res) => {
