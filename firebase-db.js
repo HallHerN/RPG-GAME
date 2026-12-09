@@ -398,15 +398,15 @@ export function subscribeToCampaign(callback) {
   if (campaignUnsubscribe) campaignUnsubscribe();
   if (useFirebase && db) {
     campaignUnsubscribe = onSnapshot(doc(db, "campaigns", CAMPAIGN_ID), (snap) => {
-      callback(snap.exists() ? snap.data() : { period: "dia", weather: "chuva" });
+      callback(snap.exists() ? snap.data() : { period: "dia", weather: "limpo" });
     }, (error) => {
       console.error("Erro ao sincronizar ambientação:", error);
-      callback({ period: "dia", weather: "chuva" });
+      callback({ period: "dia", weather: "limpo" });
     });
   } else {
     let local = {};
     try { local = JSON.parse(localStorage.getItem("rpg_campaign_ambience") || "{}"); } catch (_) {}
-    callback({ period: local.period || "dia", weather: local.weather || "chuva" });
+    callback({ period: local.period || "dia", weather: local.weather || "limpo" });
   }
 }
 
