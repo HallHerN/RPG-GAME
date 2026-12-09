@@ -40,6 +40,35 @@ service cloud.firestore {
         && health.get("incapacitacao", 0) >= 10;
     }
 
+    function validHealthValue(value) {
+      return value is number && value >= 0 && value <= 10;
+    }
+
+    // Hierarquia válida: de 6 para 1, os níveis anteriores ficam zerados,
+    // pode existir no máximo um nível parcial e todos os seguintes ficam cheios.
+    function validHealthHierarchy(data) {
+      let health = data.get("saude", {});
+      let h6 = health.get("saudavel", 10);
+      let h5 = health.get("escoriacao", 10);
+      let h4 = health.get("laceracao", 10);
+      let h3 = health.get("ferimentos", 10);
+      let h2 = health.get("debilitacao", 10);
+      let h1 = health.get("incapacitacao", 10);
+      return validHealthValue(h6)
+        && validHealthValue(h5)
+        && validHealthValue(h4)
+        && validHealthValue(h3)
+        && validHealthValue(h2)
+        && validHealthValue(h1)
+        && (h6 == 0 || (h5 == 10 && h4 == 10 && h3 == 10 && h2 == 10 && h1 == 10))
+        && (h5 == 0 || (h6 == 0 && h4 == 10 && h3 == 10 && h2 == 10 && h1 == 10))
+        && (h4 == 0 || (h6 == 0 && h5 == 0 && h3 == 10 && h2 == 10 && h1 == 10))
+        && (h3 == 0 || (h6 == 0 && h5 == 0 && h4 == 0 && h2 == 10 && h1 == 10))
+        && (h2 == 0 || (h6 == 0 && h5 == 0 && h4 == 0 && h3 == 0 && h1 == 10))
+        && (h1 == 0 || (h6 == 0 && h5 == 0 && h4 == 0 && h3 == 0 && h2 == 0));
+    }
+
+
     function startsAlive() {
       let death = request.resource.data.get("death", {});
       let history = request.resource.data.get("deathHistory", []);
@@ -116,15 +145,17 @@ service cloud.firestore {
       // A edição continua restrita ao dono ou ao Mestre autorizado.
       allow read: if signedIn();
       // Players cannot create characters already dead or seed a fabricated history.
-      allow create: if isMaster()
-        || (signedIn()
-          && request.resource.data.userId == request.auth.uid
-          && startsAlive());
-      allow update: if isMaster()
-        || (ownsCharacter()
-          && resource.data.get("death", {}).get("isDead", false) == false
-          && deathTransitionAllowed()
-          && deathHistoryAllowed());
+      allow create: if validHealthHierarchy(request.resource.data)
+        && (isMaster()
+          || (signedIn()
+            && request.resource.data.userId == request.auth.uid
+            && startsAlive()));
+      allow update: if validHealthHierarchy(request.resource.data)
+        && (isMaster()
+          || (ownsCharacter()
+            && resource.data.get("death", {}).get("isDead", false) == false
+            && deathTransitionAllowed()
+            && deathHistoryAllowed()));
       allow delete: if isMaster();
     }
 
