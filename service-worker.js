@@ -1,9 +1,12 @@
-const CACHE_NAME = "limiar-shell-v8";
+const CACHE_NAME = "limiar-shell-v9";
 const SHELL_URLS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icons/icon.svg",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
   "./styles.css",
   "./responsive.css",
   "./pwa.css",
