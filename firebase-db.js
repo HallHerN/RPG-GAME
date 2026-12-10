@@ -6,7 +6,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, sendEmailVerification,
+  signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, sendEmailVerification,
   linkWithCredential
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
@@ -331,6 +332,34 @@ export async function initDatabase(onStatusUpdate) {
         }
       }
     });
+
+    // Mobile browsers may close/block OAuth popups. Complete redirect-based
+    // Google sign-in here, while sharing the same UID-based profile bootstrap.
+    try {
+      const redirectResult = await getRedirectResult(auth);
+      if (redirectResult?.user) await finishFirebaseLogin(redirectResult.user);
+    } catch (error) {
+      console.error("Falha ao concluir o retorno do login Google:", {
+        code: error?.code || "unknown",
+        message: error?.message || String(error),
+        projectId: firebaseConfig.projectId
+      });
+      let message = `Não foi possível concluir o login Google (${error?.code || "erro"}). Tente novamente.`;
+      if (error?.code === "auth/account-exists-with-different-credential") {
+        const credential = GoogleAuthProvider.credentialFromError(error);
+        const email = String(error?.customData?.email || "").trim().toLowerCase();
+        if (credential && email) {
+          pendingGoogleCredential = { credential, email };
+          message = `Já existe uma conta para ${email}. Entre primeiro com esse e-mail e a senha cadastrada; depois do login, o Google será vinculado à mesma conta sem trocar o UID.`;
+        }
+      }
+      if (authStateCallback) {
+        authStateCallback({
+          error: message,
+          authUid: auth?.currentUser?.uid || null
+        });
+      }
+    }
 
   } catch (err) {
     console.warn("Firebase execution failed, utilizing LocalStorage Mode.", err);
@@ -912,6 +941,12 @@ export async function loginWithGoogle() {
     provider.addScope("profile");
     provider.setCustomParameters({ prompt: "select_account" });
     try {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && window.matchMedia("(max-width: 900px)").matches);
+      if (isMobile) {
+        await signInWithRedirect(auth, provider);
+        return null;
+      }
       const result = await signInWithPopup(auth, provider);
       pendingGoogleCredential = null;
       if (!result.user.email) {
