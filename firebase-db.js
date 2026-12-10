@@ -216,7 +216,13 @@ async function ensureUserProfile(firebaseUser) {
       (cleanEmail ? cleanEmail.split("@")[0] : "Usuário");
     const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
     const userRef = doc(db, "users", uid);
-    const snapshot = await getDoc(userRef);
+    let snapshot;
+    try {
+      snapshot = await getDoc(userRef);
+    } catch (error) {
+      error.profileOperation = "users/read";
+      throw error;
+    }
 
     if (snapshot.exists()) {
       const existing = snapshot.data();
@@ -228,7 +234,14 @@ async function ensureUserProfile(firebaseUser) {
       if (!existing.name && formattedName) updates.name = formattedName;
       if (existing.email !== cleanEmail && cleanEmail) updates.email = cleanEmail;
 
-      if (Object.keys(updates).length) await updateDoc(userRef, updates);
+      if (Object.keys(updates).length) {
+        try {
+          await updateDoc(userRef, updates);
+        } catch (error) {
+          error.profileOperation = "users/update";
+          throw error;
+        }
+      }
 
       return {
         ...existing,
@@ -254,7 +267,12 @@ async function ensureUserProfile(firebaseUser) {
       characterId: null,
       createdAt
     };
-    await setDoc(userRef, userData);
+    try {
+      await setDoc(userRef, userData);
+    } catch (error) {
+      error.profileOperation = "users/create";
+      throw error;
+    }
     return { ...userData, isExistingUser: false };
   })();
 
@@ -915,6 +933,15 @@ export async function loginWithGoogle() {
       }
       if (error?.code === "auth/popup-blocked") {
         throw new Error("O navegador bloqueou a janela de login Google. Permita pop-ups para este site e tente novamente.");
+      }
+      if (error?.code === "permission-denied") {
+        console.error("O Firestore recusou a preparação do perfil após login Google:", {
+          code: error.code,
+          operation: error.profileOperation || "profile-bootstrap",
+          projectId: firebaseConfig.projectId,
+          uid: auth?.currentUser?.uid || null
+        });
+        throw new Error(`O login Google foi concluído, mas o Firestore recusou ${error.profileOperation || "o perfil"}. Confirme se as regras atualizadas foram publicadas no projeto ollert-645b9.`);
       }
       throw new Error(`Falha no login com Google (${error?.code || "unknown"}): ${error?.message || "falha desconhecida"}`);
     }
