@@ -790,12 +790,47 @@ function renderMestrePanel() {
   });
 }
 
+function updateStormLightning() {
+  const shouldShow = campaignAmbience.weather === "tempestade" && ambienceEffectsEnabled;
+  let lightning = document.getElementById("storm-lightning-effect");
+
+  if (!shouldShow) {
+    lightning?.remove();
+    return;
+  }
+  if (lightning) return;
+
+  lightning = document.createElement("div");
+  lightning.id = "storm-lightning-effect";
+  lightning.className = "storm-lightning-effect";
+  lightning.setAttribute("aria-hidden", "true");
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 400 800");
+  svg.setAttribute("preserveAspectRatio", "xMidYMin meet");
+  svg.setAttribute("focusable", "false");
+
+  const bolt = document.createElementNS(svgNS, "path");
+  bolt.setAttribute("class", "storm-lightning-bolt");
+  bolt.setAttribute("d", "M248 -20 L188 166 L235 151 L125 354 L177 331 L92 535 L205 365 L158 386 L270 190 L221 207 L300 -20 Z");
+  svg.appendChild(bolt);
+
+  const branch = document.createElementNS(svgNS, "path");
+  branch.setAttribute("class", "storm-lightning-branch");
+  branch.setAttribute("d", "M174 326 L104 287 L143 343 L87 381");
+  svg.appendChild(branch);
+  lightning.appendChild(svg);
+  document.body.appendChild(lightning);
+}
+
 function applyCampaignAmbience() {
   if (document.body.classList.contains("login-screen-active")) {
     delete document.body.dataset.period;
     delete document.body.dataset.weather;
     delete document.body.dataset.ambienceEffects;
     delete document.body.dataset.ambienceMode;
+    document.getElementById("storm-lightning-effect")?.remove();
     return;
   }
 
@@ -803,6 +838,7 @@ function applyCampaignAmbience() {
   document.body.dataset.weather = campaignAmbience.weather || "limpo";
   document.body.dataset.ambienceEffects = ambienceEffectsEnabled ? "on" : "off";
   document.body.dataset.ambienceMode = campaignAmbience.mode || "normal";
+  updateStormLightning();
   if (DOM.ambiencePeriod) DOM.ambiencePeriod.value = campaignAmbience.period || "dia";
   if (DOM.ambienceWeather) DOM.ambienceWeather.value = campaignAmbience.weather || "limpo";
   if (DOM.ambienceMode) DOM.ambienceMode.value = campaignAmbience.mode || "normal";
