@@ -5378,3 +5378,55 @@ body[data-weather="tempestade"]::before {
   user-select: text;
 }
 
+
+
+/* Raio ramificado da tempestade: os clarões e a chuva existentes permanecem ativos. */
+.storm-lightning-effect {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  right: 7%;
+  width: min(46vw, 360px);
+  height: min(78vh, 760px);
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: storm-lightning-strike 7.4s infinite;
+}
+.storm-lightning-effect svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.storm-lightning-bolt,
+.storm-lightning-branch {
+  fill: rgba(226, 244, 255, .96);
+  stroke: rgba(255, 255, 255, .98);
+  stroke-width: 3;
+  stroke-linejoin: bevel;
+  filter: drop-shadow(0 0 5px rgba(164, 216, 255, .98))
+          drop-shadow(0 0 16px rgba(107, 177, 255, .9))
+          drop-shadow(0 0 34px rgba(130, 190, 255, .65));
+}
+.storm-lightning-branch {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: square;
+}
+@keyframes storm-lightning-strike {
+  0%, 18%, 19%, 20%, 53%, 54%, 55%, 100% { opacity: 0; }
+  18.25%, 18.8%, 19.2%, 53.25%, 53.8% { opacity: .96; }
+  18.5%, 19%, 53.55% { opacity: .18; }
+}
+@media (max-width: 600px) {
+  .storm-lightning-effect {
+    right: 2%;
+    width: 58vw;
+    height: 62vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storm-lightning-effect { animation: none; opacity: 0; }
+}
