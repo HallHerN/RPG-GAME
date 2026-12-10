@@ -6,7 +6,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, sendEmailVerification
+  signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, sendEmailVerification,
+  linkWithCredential
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
@@ -178,6 +179,17 @@ function saveRegisteredUserLocal(userData) {
 // Reuse one profile bootstrap per UID so registration and the auth observer
 // never race to create/update the same Firestore document.
 const userProfileTasks = new Map();
+// Keep a Google credential only for the active page session. It is consumed
+// after the user proves ownership of the existing email/password account.
+let pendingGoogleCredential = null;
+
+async function finishFirebaseLogin(firebaseUser) {
+  const userData = await ensureUserProfile(firebaseUser);
+  saveRegisteredUserLocal(userData);
+  localStorage.setItem(LOCAL_STORAGE_KEY_USER, JSON.stringify(userData));
+  if (authStateCallback) authStateCallback(userData);
+  return userData;
+}
 
 async function ensureUserProfile(firebaseUser) {
   const uid = firebaseUser?.uid;
@@ -833,7 +845,27 @@ export async function loginUser(email, password) {
   if (useFirebase && auth) {
     try {
       const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-      return cred.user;
+      let user = cred.user;
+      if (pendingGoogleCredential) {
+        const pending = pendingGoogleCredential;
+        const signedInEmail = (user.email || "").trim().toLowerCase();
+        if (signedInEmail !== pending.email) {
+          throw new Error(`Entre com ${pending.email} para vincular a conta Google pendente.`);
+        }
+        try {
+          const linked = await linkWithCredential(user, pending.credential);
+          user = linked.user;
+          pendingGoogleCredential = null;
+        } catch (linkError) {
+          if (linkError?.code === "auth/credential-already-in-use" ||
+              linkError?.code === "auth/email-already-in-use") {
+            pendingGoogleCredential = null;
+            throw new Error("Esta conta Google já está vinculada a outra conta Firebase. Nenhuma conta foi mesclada; entre em contato com o Mestre para revisar os perfis antes de tentar novamente.");
+          }
+          throw linkError;
+        }
+      }
+      return await finishFirebaseLogin(user);
     } catch (err) {
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
         throw new Error("E-mail ou senha incorretos. Verifique suas credenciais ou crie uma conta.");
@@ -858,8 +890,29 @@ export async function loginUser(email, password) {
 export async function loginWithGoogle() {
   if (useFirebase && auth) {
     const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    return result.user;
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      const result = await signInWithPopup(auth, provider);
+      pendingGoogleCredential = null;
+      return await finishFirebaseLogin(result.user);
+    } catch (error) {
+      if (error?.code === "auth/account-exists-with-different-credential") {
+        const credential = GoogleAuthProvider.credentialFromError(error);
+        const email = String(error?.customData?.email || "").trim().toLowerCase();
+        if (!credential || !email) {
+          throw new Error("Este e-mail já possui outra forma de acesso. Entre primeiro com a conta existente e tente vincular o Google novamente.");
+        }
+        pendingGoogleCredential = { credential, email };
+        throw new Error(`Já existe uma conta para ${email}. Entre com esse e-mail e a senha cadastrada; depois do login, o Google será vinculado à mesma conta sem trocar o UID.`);
+      }
+      if (error?.code === "auth/popup-closed-by-user" || error?.code === "auth/cancelled-popup-request") {
+        throw new Error("A janela de login Google foi fechada antes da conclusão.");
+      }
+      if (error?.code === "auth/popup-blocked") {
+        throw new Error("O navegador bloqueou a janela de login Google. Permita pop-ups para este site e tente novamente.");
+      }
+      throw new Error(`Falha no login com Google (${error?.code || "unknown"}): ${error?.message || "falha desconhecida"}`);
+    }
   } else {
     throw new Error("O Login com Google requer uma conexão ativa com o Firebase.");
   }
