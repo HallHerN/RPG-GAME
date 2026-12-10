@@ -890,10 +890,15 @@ export async function loginUser(email, password) {
 export async function loginWithGoogle() {
   if (useFirebase && auth) {
     const provider = new GoogleAuthProvider();
+    provider.addScope("email");
+    provider.addScope("profile");
     provider.setCustomParameters({ prompt: "select_account" });
     try {
       const result = await signInWithPopup(auth, provider);
       pendingGoogleCredential = null;
+      if (!result.user.email) {
+        throw new Error("O Google não retornou um endereço de e-mail para esta conta. Escolha uma conta Google com e-mail disponível e tente novamente.");
+      }
       return await finishFirebaseLogin(result.user);
     } catch (error) {
       if (error?.code === "auth/account-exists-with-different-credential") {

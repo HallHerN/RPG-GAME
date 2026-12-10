@@ -7,8 +7,8 @@ service cloud.firestore {
 
     function isMaster() {
       return signedIn()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in [
+        && request.auth.token.get("email_verified", false) == true
+        && request.auth.token.get("email", "") in [
           "diegonatan2017@gmail.com",
           "marco.stelladasilva@gmail.com"
         ];
@@ -136,7 +136,8 @@ service cloud.firestore {
           ])
           && request.resource.data.get("role", expectedRole()) == expectedRole()
           && request.resource.data.get("permissoes", expectedPermissions()) == expectedPermissions()
-          && request.resource.data.get("email", request.auth.token.email) == request.auth.token.email);
+          && request.resource.data.get("email", request.auth.token.get("email", ""))
+            == request.auth.token.get("email", ""));
       allow delete: if isMaster();
     }
 
