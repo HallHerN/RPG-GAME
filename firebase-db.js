@@ -200,7 +200,11 @@ async function ensureUserProfile(firebaseUser) {
   if (pending) return pending;
 
   const task = (async () => {
+    const isGoogleAccount = firebaseUser.providerData?.some(provider => provider.providerId === "google.com");
     const initialEmail = (firebaseUser.email || "").trim().toLowerCase();
+    if (isGoogleAccount && !initialEmail) {
+      throw new Error("O Google não retornou um endereço de e-mail. Escolha uma conta Google com e-mail disponível e tente novamente.");
+    }
     // Refresh verification claims only for the two reserved Mestre accounts.
     // Regular players do not need an extra network round-trip at every login.
     if (isMestreUserEmail(initialEmail)) {
@@ -326,7 +330,7 @@ export async function initDatabase(onStatusUpdate) {
         });
         if (authStateCallback) {
           authStateCallback({
-            error: "Sua conta foi autenticada, mas o perfil não pôde ser preparado no Firestore. Saia, entre novamente e, se o erro continuar, avise o Mestre.",
+            error: error?.message || "Sua conta foi autenticada, mas o perfil não pôde ser preparado no Firestore. Saia, entre novamente e, se o erro continuar, avise o Mestre.",
             authUid: user.uid
           });
         }
